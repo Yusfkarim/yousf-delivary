@@ -56,10 +56,26 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin
 
 ### Fetch proot and compile
 
+`gradlew` is **not** committed (no wrapper jar in the repo) and the proot binaries are
+git-ignored, so a fresh clone needs one bootstrap command. Run everything from
+`cyberlab/`:
+
 ```bash
 cd cyberlab
-./tools/fetch-proot.sh arm64-v8a      # libproot.so + libtalloc.so → app/src/main/jniLibs/arm64-v8a
-./gradlew assembleDebug               # or: ./tools/build-apk.sh
+echo "sdk.dir=$ANDROID_HOME" > local.properties      # AGP needs this (or ANDROID_HOME exported)
+
+python3 tools/verify.py                              # static + i18n + logic gate (no JDK needed)
+
+gradle wrapper --gradle-version 8.7                  # once — creates ./gradlew
+./tools/fetch-proot.sh arm64-v8a                     # libproot.so + libtalloc.so → jniLibs/arm64-v8a
+./gradlew assembleDebug
+```
+
+`./tools/build-apk.sh` does those last three steps for you (wrapper, proot, build) in one go:
+
+```bash
+./tools/build-apk.sh            # arm64-v8a by default
+./tools/build-apk.sh armeabi-v7a
 ```
 
 The APK lands at:
@@ -68,17 +84,30 @@ The APK lands at:
 cyberlab/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Install it:
+Install it — note the path is **relative to `cyberlab/`**, so if you already `cd`'d in,
+do not repeat the `cyberlab/` prefix:
 
 ```bash
-adb install -r cyberlab/app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-If `gradlew` is missing (it is not committed as a binary), generate it once:
+### Android SDK, if you do not have one yet
 
 ```bash
-gradle wrapper --gradle-version 8.7
+export ANDROID_HOME="$HOME/Android/Sdk"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+yes | sdkmanager --licenses
+sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 ```
+
+### CI
+
+`.github/workflows/cyberlab-apk.yml` runs `verify.py` → `fetch-proot.sh` →
+`:app:assembleDebug` on a GitHub runner and uploads `yousf-cyber-debug-apk`.
+It triggers on `cyberlab/**` pushes, on pull requests, and by hand from the Actions
+tab; a `cyberlab-v*` tag additionally publishes the APK as a Release asset. The
+workflow is inert until it exists on the default branch (`main`): the Actions UI
+only lists workflows from `main`.
 
 ### First run on the phone
 
