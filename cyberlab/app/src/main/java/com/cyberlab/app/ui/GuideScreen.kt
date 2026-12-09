@@ -1,6 +1,7 @@
 package com.cyberlab.app.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
@@ -9,101 +10,116 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cyberlab.app.core.AppGraph
+import com.cyberlab.app.i18n.K
+import com.cyberlab.app.i18n.LocalStrings
 
 /**
  * CVE-2023-45866 explained for the owner of the phone in your hand: what it is,
  * whether *this* device looks exposed, and how to close it. Information only —
- * CyberLab ships no injection code.
+ * Yousf Cyber ships no injection code.
  */
 @Composable
 fun GuideScreen(graph: AppGraph) {
 
+    val s = LocalStrings.current
     val context = LocalContext.current
     val runtime by graph.runtime.status.collectAsState()
-    val patch = if (Build.VERSION.SDK_INT >= 23) Build.VERSION.SECURITY_PATCH else "unknown"
+
+    val patch = if (Build.VERSION.SDK_INT >= 23) Build.VERSION.SECURITY_PATCH.orEmpty() else ""
     val release = Build.VERSION.RELEASE ?: "?"
     val sdk = Build.VERSION.SDK_INT
     val buildId = Build.DISPLAY ?: "?"
 
+    // The fix landed in the December 2023 security releases.
+    val patchYearMonth = runCatching { patch.substring(0, 7) }.getOrDefault("")
+    val verdictText: String
+    val verdictColor = when {
+        patchYearMonth >= "2023-12" && patchYearMonth.length == 7 -> {
+            verdictText = s[K.cveSafe]
+            Cyber.Emerald
+        }
+        patchYearMonth.length == 7 -> {
+            verdictText = s[K.cveExposed]
+            Cyber.Crimson
+        }
+        else -> {
+            verdictText = s[K.cveUnknown]
+            Cyber.Amber
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 110.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { SectionTitle("Bluetooth keystroke injection") }
+        item { SectionTitle(s[K.gSection]) }
 
         item {
             GlassPanel(accent = Cyber.Crimson) {
-                Row {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = "CVE-2023-45866",
-                            color = Cyber.Text,
-                            fontSize = 15.sp,
-                            letterSpacing = 0.6.sp,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = CyberType.mono,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "A Bluetooth HID authentication flaw: an attacker within radio range can " +
-                                "pair a fake keyboard without confirmation and type into the device — " +
-                                "zero clicks from you.",
-                            color = Cyber.Muted,
-                            fontSize = 11.5.sp,
-                            lineHeight = 16.sp,
-                        )
-                    }
-                }
+                Text(
+                    text = s[K.cveTitle],
+                    color = Cyber.Text,
+                    fontSize = 15.sp,
+                    letterSpacing = 0.6.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = CyberType.mono,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = s[K.cveBody],
+                    color = Cyber.Muted,
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusBadge(text = "ANDROID + iOS + LINUX", color = Cyber.Crimson, dot = false)
+                    StatusBadge(text = "ANDROID · iOS · LINUX", color = Cyber.Crimson, dot = false)
                 }
             }
         }
 
-        item { SectionTitle("This device") }
+        item { SectionTitle(s[K.gDevice]) }
 
         item {
-            GlassPanel(accent = Cyber.Cyan) {
-                KeyValueRow("Android", "$release (API $sdk)")
-                KeyValueRow("Security patch", patch)
-                KeyValueRow("Build", buildId)
-                KeyValueRow(
-                    "Assessment",
-                    "Patched releases carry a fix from Dec 2023 onwards. Compare your patch level, " +
-                        "not the version name.",
-                    Cyber.Muted,
-                )
+            GlassPanel(accent = verdictColor) {
+                KeyValueRow(s[K.gAndroid], "$release (API $sdk)")
+                KeyValueRow(s[K.gPatch], patch.ifBlank { "—" })
+                KeyValueRow(s[K.gBuild], buildId)
+                KeyValueRow(s[K.gAssessmentL], verdictText, verdictColor)
+                Spacer(Modifier.height(8.dp))
+                HintText(s[K.gAssessment], Cyber.Dim)
             }
         }
 
-        item { SectionTitle("Exposure checklist") }
+        item { SectionTitle(s[K.gChecklist]) }
 
         item {
             GlassPanel(accent = Cyber.Amber) {
-                ChecklistItem("Security patch level is December 2023 or newer")
-                ChecklistItem("Bluetooth is off when you are not using a headset or car")
-                ChecklistItem("“Pair new device” is not left open in Settings")
-                ChecklistItem("Unknown keyboards/input devices are removed from paired devices")
-                ChecklistItem("Vendor security bulletin for your exact model has been checked")
+                ChecklistItem(s[K.chk1])
+                ChecklistItem(s[K.chk2])
+                ChecklistItem(s[K.chk3])
+                ChecklistItem(s[K.chk4])
+                ChecklistItem(s[K.chk5])
                 Spacer(Modifier.height(12.dp))
                 NeonButton(
-                    text = "OPEN BLUETOOTH SETTINGS",
+                    text = s[K.gOpenBt],
                     color = Cyber.Amber,
                     compact = true,
                     onClick = {
@@ -115,104 +131,136 @@ fun GuideScreen(graph: AppGraph) {
             }
         }
 
-        item { SectionTitle("Mitigation") }
+        item { SectionTitle(s[K.gMitigation]) }
 
         item {
             GlassPanel(accent = Cyber.Emerald) {
-                Step(1, "Update the OS. The fix shipped in the December 2023 Android and iOS security releases; " +
-                    "carriers and OEMs back-port it, so check your patch string.")
-                Step(2, "Turn Bluetooth off when idle, and disable “Bluetooth scanning” in Location settings.")
-                Step(3, "Remove paired devices you do not recognise. An injected keyboard usually needs a " +
-                    "fresh pairing entry.")
-                Step(4, "Watch for unexpected app installs, accessibility toggles or OTP reads right after " +
-                    "Bluetooth was on in public.")
-                Step(5, "On managed devices, enforce a security patch policy — MDM can report the patch level " +
-                    "for the whole fleet.")
+                StepItem(1, s[K.step1])
+                StepItem(2, s[K.step2])
+                StepItem(3, s[K.step3])
+                StepItem(4, s[K.step4])
+                StepItem(5, s[K.step5])
             }
         }
 
-        item { SectionTitle("Where CyberLab stops") }
-
-        item {
-            GlassPanel(accent = Cyber.Muted) {
-                Text(
-                    text = "This app contains no exploit, no HID injection, no payload runner. It helps you " +
-                        "audit your own phone, your own logs and your own LAN — nothing else. Running " +
-                        "offensive techniques against devices you do not own is a criminal offence in most " +
-                        "jurisdictions, and it is not what this build does.",
-                    color = Cyber.Muted,
-                    fontSize = 11.5.sp,
-                    lineHeight = 16.sp,
-                )
-            }
-        }
-
-        item { SectionTitle("References") }
+        item { SectionTitle(s[K.gStops]) }
 
         item {
             GlassPanel(accent = Cyber.Cyan) {
-                KeyValueRow("NVD", "nvd.nist.gov/vuln/detail/CVE-2023-45866")
-                KeyValueRow("Analysis", "perditionsecurity.com/understanding-bluetooth-security-flaw-cve-2023-45866/")
-                KeyValueRow("Android bulletin", "source.android.com/docs/security/bulletin/2023-12-01")
+                HintText(s[K.gStopsBody], Cyber.Muted)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = s.f(K.gRuntime, runtime.phase.name),
+                    color = Cyber.Dim,
+                    fontSize = 10.sp,
+                    fontFamily = CyberType.mono,
+                )
+                Spacer(Modifier.height(6.dp))
+                HintText(s[K.gTip], Cyber.Dim)
             }
         }
 
-        item {
-            Spacer(Modifier.height(4.dp))
-            HintText(
-                "Runbook tip: after any suspected injection, rotate the accounts the phone can reach, " +
-                    "check installed apps and accessibility services, then update before re-enabling Bluetooth.",
-                color = Cyber.Dim,
-            )
-        }
+        item { SectionTitle(s[K.gRefs]) }
 
         item {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = "Linux runtime: ${runtime.phase.name}",
-                color = Cyber.Dim,
-                fontSize = 10.sp,
-                fontFamily = CyberType.mono,
-            )
+            GlassPanel(accent = Cyber.Cyan, padding = 12.dp) {
+                RefRow(s[K.gRefNvd], "https://nvd.nist.gov/vuln/detail/CVE-2023-45866", context)
+                RefRow(
+                    s[K.gRefAnalysis],
+                    "https://github.com/0xbitx/DEDSEC_BKIF",
+                    context,
+                )
+                RefRow(
+                    s[K.gRefBulletin],
+                    "https://source.android.com/docs/security/bulletin",
+                    context,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ChecklistItem(text: String) {
-    Row(modifier = Modifier.padding(vertical = 3.dp)) {
+private fun ChecklistItem(key: K) {
+    val s = LocalStrings.current
+    Row(
+        modifier = Modifier.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
         Text(
-            text = "▢",
-            color = Cyber.Amber,
-            fontSize = 12.sp,
+            text = "▸",
+            color = Cyber.Emerald,
+            fontSize = 11.sp,
             fontFamily = CyberType.mono,
+            modifier = Modifier.width(16.dp),
         )
-        Spacer(Modifier.width(8.dp))
         Text(
-            text = text,
+            text = s[key],
             color = Cyber.Text,
             fontSize = 11.5.sp,
-            lineHeight = 15.sp,
+            lineHeight = 16.sp,
         )
     }
 }
 
 @Composable
-private fun Step(number: Int, text: String) {
-    Row(modifier = Modifier.padding(vertical = 4.dp)) {
+private fun StepItem(index: Int, text: String) {
+    Row(
+        modifier = Modifier.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
         Text(
-            text = "$number.",
+            text = index.toString(),
             color = Cyber.Emerald,
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = CyberType.mono,
+            modifier = Modifier.width(18.dp),
         )
-        Spacer(Modifier.width(8.dp))
         Text(
             text = text,
-            color = Cyber.Text,
+            color = Cyber.Muted,
             fontSize = 11.5.sp,
-            lineHeight = 15.sp,
+            lineHeight = 16.sp,
+        )
+    }
+}
+
+@Composable
+private fun RefRow(label: String, url: String, context: android.content.Context) {
+    Row(
+        modifier = Modifier
+            .padding(vertical = 3.dp)
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = label,
+                color = Cyber.Text,
+                fontSize = 11.5.sp,
+                fontFamily = CyberType.mono,
+            )
+            Text(
+                text = url,
+                color = Cyber.Dim,
+                fontSize = 9.5.sp,
+                fontFamily = CyberType.mono,
+                maxLines = 1,
+            )
+        }
+        GhostButton(
+            text = "↗",
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            },
+            compact = true,
+            color = Cyber.Cyan,
         )
     }
 }

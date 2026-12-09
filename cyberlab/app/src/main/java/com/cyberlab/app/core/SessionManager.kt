@@ -1,6 +1,8 @@
 package com.cyberlab.app.core
 
 import android.content.Context
+import com.cyberlab.app.i18n.K
+import com.cyberlab.app.i18n.Strings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,7 +35,9 @@ data class SessionMeta(
     val endedAt: Long? = null,
     val state: SessionState = SessionState.RUNNING,
     val exitCode: Int? = null,
-)
+) {
+    val durationMs: Long get() = (endedAt ?: System.currentTimeMillis()) - startedAt
+}
 
 /** One runnable session with a bounded, observable line buffer. */
 class LiveSession(initial: SessionMeta) {
@@ -68,6 +72,7 @@ class LiveSession(initial: SessionMeta) {
 
     companion object {
         const val MAX_LINES = 3000
+        const val ARCHIVE_LIMIT = 6
     }
 }
 
@@ -99,20 +104,22 @@ class SessionManager(
 
     // ------------------------------------------------------------------ runs
 
-    /** Starts a Linux session. Returns an error message, or null when it started. */
+    /** Starts a Linux session. Returns null when it started, otherwise the reason. */
     fun runLinux(
         title: String,
         command: List<String>,
         timeoutSec: Int = 120,
         retries: Int = 0,
         minIntervalMs: Long = 1200L,
-    ): String? {
+        s: Strings,
+    ): VErr? {
         if (_active.value?.meta?.value?.state == SessionState.RUNNING) {
-            return "A session is already running — stop it first"
+            return VErr(K.eSessionBusy)
         }
         val now = System.currentTimeMillis()
-        if (now - lastStartAt < minIntervalMs) {
-            return "Rate limit: wait ${(minIntervalMs - (now - lastStartAt)) / 1000 + 1}s before the next run"
+        val waitMs = minIntervalMs - (now - lastStartAt)
+        if (waitMs > 0L) {
+            return VErr(K.eRateLimit, (waitMs / 1000L + 1L).toInt())
         }
         lastStartAt = now
         stopRequested = false
@@ -127,10 +134,10 @@ class SessionManager(
             ),
         )
         _active.value = session
-        session.append(SessionLine("▸ $title", LineStream.SYS))
+        session.append(SessionLine("▸ $title · ${s[K.sysStarted]}", LineStream.SYS))
         session.append(SessionLine("▸ ${command.joinToString(" ")}", LineStream.SYS))
 
-        launchAttempt(session, command, timeoutSec.coerceIn(5, 1800), retries.coerceIn(0, 3), attempt = 1)
+        launchAttempt(session, command, timeoutSec.coerceIn(5, 1800), retries.coerceIn(0, 3), attempt = 1, s = s)
         return null
     }
 
@@ -154,7 +161,7 @@ class SessionManager(
                     Severity.OK -> " ✓"
                     Severity.INFO -> " ·"
                 }
-                SessionLine("$tag ${finding.key}: ${finding.value}", LineStream.SYS)
+                SessionLine("$tag ${finding.label}: ${finding.value}", LineStream.SYS)
             },
         )
         result.notes.forEach { note -> session.append(SessionLine("   $note", LineStream.OUT)) }
@@ -164,10 +171,10 @@ class SessionManager(
         return session
     }
 
-    fun stop() {
+    fun stop(s: Strings) {
         stopRequested = true
         val session = _active.value ?: return
-        session.append(SessionLine("■ stop requested", LineStream.SYS))
+        session.append(SessionLine("■ ${s[K.sysStopRequested]}", LineStream.SYS))
         val handle = process
         if (handle != null) {
             handle.terminate()
@@ -176,7 +183,7 @@ class SessionManager(
                 delay(2500)
                 if (target.alive) {
                     target.forceKill()
-                    session.append(SessionLine("■ SIGKILL sent", LineStream.SYS))
+                    session.append(SessionLine("■ ${s[K.sysSigkill]}", LineStream.SYS))
                 }
             }
         } else {
@@ -192,6 +199,7 @@ class SessionManager(
 
     fun clearHistory() {
         _history.value = emptyList()
+        _archive.value = emptyList()
         runCatching { paths.history.delete() }
     }
 
@@ -203,9 +211,10 @@ class SessionManager(
         timeoutSec: Int,
         retries: Int,
         attempt: Int,
+        s: Strings,
     ) {
         if (attempt > 1) {
-            session.append(SessionLine("↻ retry $attempt of ${retries + 1}", LineStream.SYS))
+            session.append(SessionLine("↻ ${s.f(K.sysRetry, attempt, retries + 1)}", LineStream.SYS))
         }
         val handle = runtime.launch(
             command = command,
@@ -216,14 +225,15 @@ class SessionManager(
                     val failed = code != 0
                     when {
                         state == SessionState.TIMEOUT || state == SessionState.STOPPED -> {
-                            session.append(SessionLine("■ ended with code $code", LineStream.SYS))
+                            session.append(SessionLine("■ ${s.f(K.sysEndedCode, code)}", LineStream.SYS))
                             finish(session, if (stopRequested) SessionState.STOPPED else SessionState.TIMEOUT, code)
                         }
-                        failed && attempt <= retries -> launchAttempt(session, command, timeoutSec, retries, attempt + 1)
+                        failed && attempt <= retries ->
+                            launchAttempt(session, command, timeoutSec, retries, attempt + 1, s)
                         else -> {
                             session.append(
                                 SessionLine(
-                                    if (failed) "✗ exited with code $code" else "✓ finished cleanly",
+                                    if (failed) "✗ ${s.f(K.sysFailedCode, code)}" else "✓ ${s[K.sysFinishedOk]}",
                                     LineStream.SYS,
                                 ),
                             )
@@ -240,7 +250,7 @@ class SessionManager(
             watchdog = scope.launch {
                 delay(timeoutSec * 1000L)
                 if (session.meta.value.state == SessionState.RUNNING) {
-                    session.append(SessionLine("⏱ timeout after ${timeoutSec}s", LineStream.SYS))
+                    session.append(SessionLine("⏱ ${s.f(K.sysTimeout, timeoutSec)}", LineStream.SYS))
                     session.markTimeout()
                     handle.forceKill()
                 }
@@ -257,7 +267,8 @@ class SessionManager(
 
     private fun archive(session: LiveSession) {
         val current = _archive.value
-        _archive.value = (listOf(session) + current.filterNot { it.meta.value.id == session.meta.value.id }).take(6)
+        _archive.value = (listOf(session) + current.filterNot { it.meta.value.id == session.meta.value.id })
+            .take(LiveSession.ARCHIVE_LIMIT)
         persistHistory(session.meta.value)
     }
 

@@ -11,6 +11,7 @@ class AppGraph(context: Context) {
     val runtime = LinuxRuntime(this.context, storage)
     val sessions = SessionManager(this.context, runtime, storage)
     val reports = ReportExporter(this.context, storage)
+    val settings = SettingsStore(this.context)
 
     init {
         ActionRunner.bind(storage)

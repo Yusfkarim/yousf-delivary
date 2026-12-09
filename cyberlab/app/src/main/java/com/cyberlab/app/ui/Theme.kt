@@ -2,12 +2,14 @@ package com.cyberlab.app.ui
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cyberlab.app.core.Accent
 import com.cyberlab.app.core.Severity
+import com.cyberlab.app.core.ThemeMode
 
 /** The whole visual language in one place: obsidian void, hairline steel, neon accents. */
 object Cyber {
@@ -26,13 +28,38 @@ object Cyber {
     val Crimson = Color(0xFFFB7185)
     val Amber = Color(0xFFFBBF24)
 
+    /** The brighter neon pair used by the NEON skin, the icon and the emblem. */
+    val NeonCyan = Color(0xFF00F0FF)
+    val NeonEmerald = Color(0xFF00FF9D)
+
     val Card = RoundedCornerShape(18.dp)
     val CardSmall = RoundedCornerShape(12.dp)
     val Pill = RoundedCornerShape(50)
 
     val background = Brush.verticalGradient(listOf(Void, VoidDeep, Void))
 
+    fun background(mode: ThemeMode): Brush = when (mode) {
+        ThemeMode.VOID -> Brush.verticalGradient(listOf(Void, VoidDeep, Void))
+        ThemeMode.NEON -> Brush.verticalGradient(
+            listOf(Color(0xFF06121A), VoidDeep, Color(0xFF04121A)),
+        )
+    }
+
     fun panelBrush(): Brush = Brush.verticalGradient(listOf(PanelHigh, Panel))
+}
+
+/** Skin-dependent accent, provided at the root; components read it by default. */
+val LocalAccent = staticCompositionLocalOf { Cyber.Cyan }
+val LocalThemeMode = staticCompositionLocalOf { ThemeMode.VOID }
+
+fun accentFor(mode: ThemeMode): Color = when (mode) {
+    ThemeMode.VOID -> Cyber.Cyan
+    ThemeMode.NEON -> Cyber.NeonCyan
+}
+
+fun secondaryFor(mode: ThemeMode): Color = when (mode) {
+    ThemeMode.VOID -> Cyber.Emerald
+    ThemeMode.NEON -> Cyber.NeonEmerald
 }
 
 fun Accent.tint(): Color = when (this) {
@@ -49,6 +76,7 @@ fun Severity.tint(): Color = when (this) {
     Severity.CRITICAL -> Cyber.Crimson
 }
 
+/** Fixed technical tags: never translated, always LTR. */
 fun Severity.label(): String = when (this) {
     Severity.INFO -> "INFO"
     Severity.OK -> "OK"

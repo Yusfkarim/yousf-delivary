@@ -1,6 +1,8 @@
 package com.cyberlab.app.core
 
 import android.content.Context
+import com.cyberlab.app.i18n.K
+import com.cyberlab.app.i18n.Strings
 import android.net.ConnectivityManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,10 +18,13 @@ enum class RuntimePhase { NOT_READY, WORKING, READY, FAILED }
 
 data class RuntimeStatus(
     val phase: RuntimePhase = RuntimePhase.NOT_READY,
-    val message: String = "Linux rootfs not installed",
+    val messageKey: K = K.rtMissingRootfs,
+    val messageArg: Any? = null,
     val progress: Float = 0f,
     val installed: Boolean = false,
-)
+) {
+    fun message(s: Strings): String = if (messageArg == null) s[messageKey] else s.f(messageKey, messageArg)
+}
 
 /**
  * Owns the embedded Debian environment.
@@ -49,19 +54,20 @@ class LinuxRuntime(private val context: Context, private val paths: Storage) {
         _status.value = when {
             !installed -> RuntimeStatus(
                 phase = RuntimePhase.NOT_READY,
-                message = "Linux rootfs not installed yet",
+                messageKey = K.rtMissingRootfs,
                 progress = 0f,
                 installed = false,
             )
             !prootOk -> RuntimeStatus(
                 phase = RuntimePhase.FAILED,
-                message = "Rootfs present but libproot.so is missing — rebuild with tools/fetch-proot.sh",
+                messageKey = K.rtProotMissing,
                 progress = 1f,
                 installed = true,
             )
             else -> RuntimeStatus(
                 phase = RuntimePhase.READY,
-                message = "Debian ready · rootfs ${paths.rootfs.absolutePath}",
+                messageKey = K.rtReadyMsg,
+                messageArg = paths.rootfs.absolutePath,
                 progress = 1f,
                 installed = true,
             )
@@ -119,12 +125,12 @@ class LinuxRuntime(private val context: Context, private val paths: Storage) {
         onExit: (Int) -> Unit,
     ): ShellProcess? {
         if (!paths.rootfsInstalled()) {
-            onLine(LineStream.SYS, "rootfs missing — run the bootstrap first")
+            onLine(LineStream.SYS, "rootfs missing")
             onExit(-1)
             return null
         }
         if (!prootBinary.exists()) {
-            onLine(LineStream.SYS, "libproot.so missing from the APK — see README › Building")
+            onLine(LineStream.SYS, "libproot.so missing")
             onExit(-2)
             return null
         }
@@ -146,12 +152,12 @@ class LinuxRuntime(private val context: Context, private val paths: Storage) {
             }
             val archive = File(paths.downloads, "rootfs" + extensionOf(url))
 
-            update(RuntimePhase.WORKING, "Downloading Debian rootfs…", 0.02f)
+            update(RuntimePhase.WORKING, K.rtDl, 0, 0.02f)
             download(url, archive) { fraction ->
-                update(RuntimePhase.WORKING, "Downloading Debian rootfs… ${(fraction * 100).toInt()}%", 0.02f + fraction * 0.68f)
+                update(RuntimePhase.WORKING, K.rtDl, (fraction * 100).toInt(), 0.02f + fraction * 0.68f)
             }
 
-            update(RuntimePhase.WORKING, "Unpacking rootfs (this takes a minute)…", 0.72f)
+            update(RuntimePhase.WORKING, K.rtUnpack, 0, 0.72f)
             paths.rootfs.deleteRecursively()
             paths.rootfs.mkdirs()
             var lastTick = 0L
@@ -159,19 +165,20 @@ class LinuxRuntime(private val context: Context, private val paths: Storage) {
                 val slot = written / (16L * 1024 * 1024)
                 if (slot != lastTick) {
                     lastTick = slot
-                    update(RuntimePhase.WORKING, "Unpacking rootfs… ${written / (1024 * 1024)} MB", 0.72f)
+                    update(RuntimePhase.WORKING, K.rtUnpack, (written / (1024 * 1024)).toInt(), 0.72f)
                 }
             }
             archive.delete()
 
-            update(RuntimePhase.WORKING, "Installing CyberLab helpers…", 0.94f)
+            update(RuntimePhase.WORKING, K.rtHelpers, 0.94f)
             installHelpers()
             refresh()
             Result.success(Unit)
         } catch (t: Throwable) {
             _status.value = RuntimeStatus(
                 phase = RuntimePhase.FAILED,
-                message = t.message ?: "Bootstrap failed",
+                messageKey = K.bsFailed,
+                messageArg = t.message,
                 progress = 0f,
                 installed = paths.rootfsInstalled(),
             )
@@ -184,9 +191,17 @@ class LinuxRuntime(private val context: Context, private val paths: Storage) {
         refresh()
     }
 
-    private fun update(phase: RuntimePhase, message: String, progress: Float) {
-        _status.value = RuntimeStatus(phase, message, progress.coerceIn(0f, 1f), paths.rootfsInstalled())
+    private fun update(phase: RuntimePhase, key: K, arg: Any?, progress: Float) {
+        _status.value = RuntimeStatus(
+            phase = phase,
+            messageKey = key,
+            messageArg = arg,
+            progress = progress.coerceIn(0f, 1f),
+            installed = paths.rootfsInstalled(),
+        )
     }
+
+    private fun update(phase: RuntimePhase, key: K, progress: Float) = update(phase, key, null, progress)
 
     /** Keeps the archive suffix so the extractor picks gzip/xz/plain. */
     private fun extensionOf(url: String): String {
@@ -233,7 +248,7 @@ class LinuxRuntime(private val context: Context, private val paths: Storage) {
         }
     }
 
-    /** Copies assets/linux/* into /opt/cyberlab and wires DNS + bashrc. */
+    /** Copies the assets/linux helpers into /opt/cyberlab and wires DNS + bashrc. */
     private fun installHelpers() {
         val helperDir = File(paths.rootfs, "opt/cyberlab")
         helperDir.mkdirs()

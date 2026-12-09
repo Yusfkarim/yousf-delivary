@@ -14,3 +14,6 @@ app/src/main/jniLibs/
 # downloaded rootfs / reports
 *.tar.gz
 *.tar.xz
+
+# python helpers
+__pycache__/

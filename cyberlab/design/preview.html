@@ -3,164 +3,306 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CyberLab — UI preview (375×812)</title>
+<title>یوسف سایبەر · Yousf Cyber — UI preview</title>
 <style>
-  :root { color-scheme: dark; }
+  :root {
+    --void:#05070A; --void-deep:#020405; --panel:#0B1016; --panel-high:#111A24;
+    --line:#1B2836; --line-soft:#141E28; --text:#DCE7F3; --muted:#7C8CA0; --dim:#55647A;
+    --cyan:#22D3EE; --neon:#00F0FF; --emerald:#34D399; --neon-green:#00FF9D;
+    --crimson:#FB7185; --amber:#FBBF24;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 28px 16px 40px;
-    background: radial-gradient(1200px 600px at 50% -10%, #0d1620 0%, #05070a 55%, #020405 100%);
-    color: #dce7f3; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    margin:0; padding:36px 18px 60px; background:#020405; color:var(--text);
+    font-family:var(--sans);
+    background-image: radial-gradient(circle at 50% 0%, #06121A 0%, #020405 62%);
   }
-  .hint { color: #55647a; font-size: 11px; letter-spacing: .14em; }
+  h1 { text-align:center; font-size:19px; letter-spacing:.5px; margin:0 0 4px; }
+  .sub { text-align:center; color:var(--dim); font:11px/1.6 var(--mono); margin-bottom:28px; }
+  .stage { display:flex; gap:34px; justify-content:center; flex-wrap:wrap; }
+  .frame-wrap { text-align:center; }
+  .frame-wrap > p { color:var(--dim); font:10.5px var(--mono); letter-spacing:.08em; margin-top:10px; }
   .phone {
-    width: 375px; height: 812px; border-radius: 34px; overflow: hidden;
-    background: linear-gradient(180deg, #05070a 0%, #020405 100%);
-    border: 1px solid #1b2836; box-shadow: 0 30px 80px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.05);
-    display: flex; flex-direction: column;
+    width:375px; height:812px; border-radius:34px; overflow:hidden; position:relative;
+    background:linear-gradient(180deg,#05070A 0%,#020405 55%,#05070A 100%);
+    border:1px solid #16202B; box-shadow:0 24px 60px -20px #000, 0 0 0 6px #0A0D12;
+    display:flex; flex-direction:column;
   }
-  .strip { display: flex; align-items: center; gap: 8px; padding: 16px 14px 10px; }
-  .led { width: 9px; height: 9px; border-radius: 50%; background: #34d399; box-shadow: 0 0 12px #34d39999; }
-  .brand { letter-spacing: .24em; font-size: 13px; font-weight: 700; }
-  .dim { color: #55647a; font-size: 10px; }
+  .phone::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(180deg, rgba(0,240,255,.045) 0 1px, transparent 1px 4px);
+  }
+  /* ---------- header ---------- */
+  header { padding:10px 14px 0; }
+  .brandrow { display:flex; align-items:center; gap:9px; }
+  .brandtext { flex:1; min-width:0; }
+  .brandtext .name { font-size:15px; font-weight:700; line-height:1.25; }
+  .brandtext .tag { font:8.5px var(--mono); color:var(--dim); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .badge {
-    margin-left: auto; font-size: 9.5px; letter-spacing: .1em; padding: 4px 9px; border-radius: 999px;
-    color: #34d399; background: #34d3991f; border: 1px solid #34d39959;
+    display:inline-flex; align-items:center; gap:5px; padding:3.5px 9px; border-radius:999px;
+    font:bold 9.5px var(--mono); letter-spacing:.04em; white-space:nowrap;
   }
-  .body { flex: 1; padding: 0 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .badge .dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .b-green { color:var(--emerald); background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.35); }
+  .b-amber { color:var(--amber); background:rgba(251,191,36,.12); border:1px solid rgba(251,191,36,.35); }
+  .b-cyan  { color:var(--cyan);  background:rgba(34,211,238,.12);  border:1px solid rgba(34,211,238,.35); }
+  .b-red   { color:var(--crimson); background:rgba(251,113,133,.12); border:1px solid rgba(251,113,133,.35); }
+  .langrow { display:flex; align-items:center; gap:6px; margin:9px 0 8px; }
+  .pill {
+    border-radius:999px; padding:3.5px 9px; font:10px var(--sans); color:var(--dim);
+    border:1px solid var(--line); cursor:default;
+  }
+  .pill.on { color:var(--neon); border-color:rgba(0,240,255,.55); background:rgba(0,240,255,.14); font-weight:700; }
+  .telemetry { margin-inline-start:auto; font:9px var(--mono); color:var(--dim); display:flex; align-items:center; gap:5px; }
+  .hairline { height:1px; background:var(--line-soft); }
+  /* ---------- content ---------- */
+  main { flex:1; padding:10px 14px 0; overflow:hidden; }
   .panel {
-    border-radius: 18px; padding: 13px;
-    background: linear-gradient(180deg, #111a24 0%, #0b1016 100%);
-    border: 1px solid #1b2836; position: relative; overflow: hidden;
+    border-radius:18px; padding:13px; margin-bottom:10px;
+    background:linear-gradient(180deg, var(--panel-high), var(--panel));
+    border:1px solid var(--line); position:relative; overflow:hidden;
   }
   .panel::before {
-    content: ""; position: absolute; inset: 0 50% auto 0; height: 1.5px;
-    background: linear-gradient(90deg, #22d3ee8c, transparent);
+    content:""; position:absolute; top:0; left:0; width:52%; height:1.4px;
+    background:linear-gradient(90deg, var(--accent, var(--cyan)), transparent);
   }
-  .panel.green::before { background: linear-gradient(90deg, #34d3998c, transparent); }
-  .row { display: flex; align-items: center; gap: 8px; }
-  .title { font-size: 13px; font-weight: 600; }
-  .sub { font-size: 10px; color: #55647a; margin-top: 3px; }
-  .pill { font-size: 9.5px; letter-spacing: .1em; padding: 4px 9px; border-radius: 999px; color: #22d3ee; background: #22d3ee1f; border: 1px solid #22d3ee59; }
-  .btn { font-size: 11px; letter-spacing: .06em; padding: 7px 12px; border-radius: 999px; color: #22d3ee; background: linear-gradient(180deg,#22d3ee38,#22d3ee0f); border: 1px solid #22d3ee8c; }
-  .btn.red { color: #fb7185; border-color: #fb71858c; background: linear-gradient(180deg,#fb718533,#fb71850d); }
-  .btn.ghost { color: #7c8ca0; border-color: #1b2836; background: none; }
-  .term {
-    flex: 1; border-radius: 18px; border: 1px solid #1b2836; background: #020405;
-    padding: 12px; overflow: hidden; font-size: 11.5px; line-height: 16px;
+  .panel.red { --accent: var(--crimson); }
+  .panel.green { --accent: var(--emerald); }
+  .panel.amber { --accent: var(--amber); }
+  .panel.cyan { --accent: var(--cyan); }
+  .section { font:bold 10px var(--mono); letter-spacing:.12em; color:var(--dim); margin:14px 2px 8px; text-transform:uppercase; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .mono { font-family:var(--mono); }
+  .tiny { font-size:9.5px; color:var(--dim); }
+  .title { font-size:13px; font-weight:600; }
+  .muted { color:var(--muted); font-size:11px; line-height:1.45; }
+  .btn {
+    border-radius:999px; padding:6px 12px; font:bold 10.5px var(--mono);
+    border:1px solid var(--line); color:var(--muted); white-space:nowrap;
   }
-  .sys { color: #34d399; } .out { color: #dce7f3; } .err { color: #fb7185; } .mut { color: #55647a; }
-  .label { font-size: 9.5px; letter-spacing: .12em; color: #55647a; margin: 2px 0 5px; }
-  .field { border: 1px solid #1b2836; border-radius: 12px; background: #020405; padding: 10px 12px; font-size: 12px; color: #7c8ca0; }
-  .prompt { display: flex; align-items: center; gap: 8px; padding: 8px 0 4px; }
-  .dollar { color: #34d399; font-size: 14px; }
-  .nav { display: flex; gap: 6px; padding: 8px 12px 14px; }
+  .btn.neon { color:var(--neon); border-color:rgba(0,240,255,.55); background:rgba(0,240,255,.12); }
+  .btn.red { color:var(--crimson); border-color:rgba(251,113,133,.5); background:rgba(251,113,133,.10); }
+  .btn.green { color:var(--neon-green); border-color:rgba(0,255,157,.45); background:rgba(0,255,157,.10); }
+  .terminal {
+    border-radius:18px; border:1px solid var(--line); background:var(--void-deep);
+    padding:11px 12px; font:11px/1.5 var(--mono); direction:ltr; text-align:left;
+    height:236px; overflow:hidden;
+  }
+  .sys { color:var(--emerald); } .err { color:var(--crimson); } .out { color:var(--text); }
+  .hl { background:rgba(0,240,255,.28); color:#020405; font-weight:700; }
+  .prompt { display:flex; align-items:center; gap:8px; padding:9px 0 0; }
+  .prompt .dollar { color:var(--emerald); font:14px var(--mono); }
+  .field {
+    flex:1; border:1px solid var(--line); border-radius:12px; background:var(--void-deep);
+    padding:8px 10px; font:11.5px var(--mono); color:var(--dim); direction:ltr; text-align:left;
+  }
+  .fieldlabel { font:bold 9px var(--mono); letter-spacing:.1em; color:var(--dim); margin-bottom:4px; }
+  /* ---------- nav ---------- */
+  nav { display:flex; gap:4px; padding:7px 8px; background:var(--void); border-top:1px solid var(--line-soft); }
   .tab {
-    flex: 1; text-align: center; padding: 8px 0; border-radius: 12px; font-size: 9px; letter-spacing: .1em;
-    color: #55647a; border: 1px solid #1b2836; background: #0b1016;
+    flex:1; border-radius:12px; padding:7px 2px; text-align:center;
+    border:1px solid var(--line); background:var(--panel); color:var(--dim);
+    font:8.5px var(--mono); line-height:1.5;
   }
-  .tab.on { color: #22d3ee; border-color: #22d3ee73; background: linear-gradient(180deg,#22d3ee24,#22d3ee05); }
-  .glyph { display: block; font-size: 13px; margin-bottom: 3px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .card { border-radius: 18px; padding: 12px; background: linear-gradient(180deg,#111a24,#0b1016); border: 1px solid #1b2836; }
-  .card .t { font-size: 12px; font-weight: 600; }
-  .card .s { font-size: 9.5px; color: #55647a; margin-top: 4px; line-height: 13px; }
-  .tag { display: inline-block; margin-top: 8px; font-size: 8.5px; letter-spacing: .1em; padding: 3px 7px; border-radius: 999px; }
-  .china { color: #22d3ee; background: #22d3ee1a; border: 1px solid #22d3ee4d; }
-  .emerald { color: #34d399; background: #34d3991a; border: 1px solid #34d3994d; }
-  .crimson { color: #fb7185; background: #fb71851a; border: 1px solid #fb71854d; }
-  .amber { color: #fbbf24; background: #fbbf241a; border: 1px solid #fbbf244d; }
+  .tab .ico { font-size:15px; display:block; line-height:1.1; }
+  .tab.on { color:var(--neon); border-color:rgba(0,240,255,.45); background:linear-gradient(180deg, rgba(0,240,255,.16), rgba(0,240,255,.02)); font-weight:700; }
+  /* ---------- rtl frame ---------- */
+  .rtl { direction:rtl; }
+  .rtl .telemetry { margin-inline-start:auto; }
+  .rtl .field { direction:ltr; text-align:left; }
+  .legend { max-width:900px; margin:34px auto 0; color:var(--dim); font:11px/1.7 var(--mono); text-align:center; }
 </style>
 </head>
 <body>
-<div class="hint">CYBERLAB · 375 × 812 · OBSIDIAN / NEON</div>
 
-<div class="phone">
-  <div class="strip">
-    <span class="led"></span>
-    <span class="brand">CYBERLAB</span>
-    <span class="dim">· v1.0</span>
-    <span class="badge">LINUX UP</span>
-  </div>
+<h1>یوسف سایبەر · Yousf Cyber</h1>
+<p class="sub">v1.1.0 · 375×812 · EN / کوردی / العربية · proot Debian · defensive only</p>
 
-  <div class="body">
-    <div class="panel green">
-      <div class="row">
-        <span class="tag emerald">LINUX READY</span>
-        <span class="dim">proot · debian</span>
-      </div>
-      <div class="sub" style="margin-top:7px">/data/data/com.cyberlab.app/files/cyberlab/linux/debian</div>
-    </div>
+<div class="stage">
 
-    <div class="panel">
-      <div class="row">
-        <div style="flex:1">
-          <div class="title">LAN port check</div>
-          <div class="sub">nmap -sT -Pn -T3 -p 22,80,443 192.168.1.0/24</div>
+  <!-- ============================ TERM (EN) ============================ -->
+  <div class="frame-wrap">
+    <div class="phone">
+      <header>
+        <div class="brandrow">
+          <svg width="26" height="26" viewBox="0 0 108 108" aria-label="emblem">
+            <path d="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" fill="#07202B"/>
+            <path d="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" fill="none" stroke="#00F0FF" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M43,48 L55,57 L43,66" fill="none" stroke="#00FF9D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M60,66 L71,66" stroke="#00FF9D" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+          <div class="brandtext">
+            <div class="name">Yousf Cyber</div>
+            <div class="tag">defensive lab · proot debian · v1.1.0</div>
+          </div>
+          <span class="badge b-green"><i class="dot"></i>LINUX READY</span>
         </div>
-        <span class="pill">RUNNING</span>
-      </div>
-      <div class="row" style="margin-top:10px; gap:8px">
-        <span class="btn red">STOP</span>
-        <span class="btn ghost">CLEAR</span>
-        <span class="btn ghost">EXPORT</span>
-        <span class="dim" style="margin-left:auto">18 lines</span>
-      </div>
-    </div>
+        <div class="langrow">
+          <span class="pill on">English</span><span class="pill">کوردی</span><span class="pill">العربية</span>
+          <span class="telemetry"><i class="dot" style="width:5px;height:5px;border-radius:50%;background:var(--emerald);display:inline-block"></i>3 sessions · 04:12</span>
+        </div>
+      </header>
+      <div class="hairline"></div>
 
-    <div class="label">FILTER OUTPUT</div>
-    <div class="field">grep inside the visible log…</div>
+      <main>
+        <div class="panel green">
+          <div class="row">
+            <span class="badge b-green"><i class="dot"></i>LINUX READY</span>
+            <span class="tiny mono">proot · debian</span>
+          </div>
+          <div class="muted mono" style="font-size:10.5px;margin-top:6px">
+            Debian ready · rootfs /data/user/0/com.cyberlab.app/files/cyberlab/linux/debian
+          </div>
+        </div>
 
-    <div class="term">
-      <div class="sys">▸ LAN port check</div>
-      <div class="sys">▸ nmap -sT -Pn -T3 -p 22,80,443 192.168.1.0/24</div>
-      <div class="out">Starting Nmap 7.94 ( https://nmap.org )</div>
-      <div class="out">Nmap scan report for 192.168.1.1</div>
-      <div class="out">PORT    STATE  SERVICE</div>
-      <div class="out">22/tcp  open   ssh</div>
-      <div class="out">80/tcp  closed http</div>
-      <div class="out">443/tcp open  https</div>
-      <div class="err">! 445/tcp filtered microsoft-ds</div>
-      <div class="out">Nmap done: 256 IP addresses (7 hosts up)</div>
-      <div class="sys">✓ finished cleanly</div>
-      <div class="mut">› validation: private range + own subnet only</div>
-    </div>
+        <div class="row" style="margin-top:2px">
+          <div style="flex:1;min-width:0">
+            <div class="title mono" style="font-size:12px">LAN port check</div>
+            <div class="tiny mono">RUNNING · 42 lines · 00:07</div>
+          </div>
+          <span class="badge b-cyan"><i class="dot"></i>RUNNING</span>
+        </div>
 
-    <div class="prompt">
-      <span class="dollar">$</span>
-      <div class="field" style="flex:1">ip -4 neigh show</div>
-      <span class="btn">RUN</span>
+        <div class="row" style="margin:8px 0;gap:6px">
+          <span class="btn red">STOP</span>
+          <span class="btn">COPY</span>
+          <span class="btn">EXPORT</span>
+        </div>
+
+        <div>
+          <div class="fieldlabel">FILTER OUTPUT</div>
+          <div class="field">error</div>
+        </div>
+
+        <div class="terminal" style="margin-top:8px">
+          <div class="sys">▸ LAN port check</div>
+          <div class="sys">▸ nmap -sT -Pn -T3 --host-timeout 20s -p 22,80,443 192.168.1.0/24</div>
+          <div class="out">Starting Nmap 7.94 ( https://nmap.org )</div>
+          <div class="out">Nmap scan report for router (192.168.1.1)</div>
+          <div class="out">Host is up. PORT STATE SERVICE</div>
+          <div class="out">22/tcp open ssh</div>
+          <div class="out">443/tcp open https</div>
+          <div class="err">! 445/tcp filtered microsoft-ds</div>
+          <div class="out">Nmap scan report for nas (192.168.1.12)</div>
+          <div class="out">22/tcp <span class="hl">error</span>-free · 80/tcp open http</div>
+          <div class="sys">✓ finished cleanly</div>
+        </div>
+
+        <div class="prompt">
+          <span class="dollar">$</span>
+          <div class="field">ip -4 neigh show</div>
+          <span class="btn neon">RUN</span>
+        </div>
+      </main>
+
+      <nav>
+        <div class="tab on"><span class="ico">▶</span>TERM</div>
+        <div class="tab"><span class="ico">≡</span>ACTIONS</div>
+        <div class="tab"><span class="ico">↗</span>REPORT</div>
+        <div class="tab"><span class="ico">⚠</span>GUIDE</div>
+        <div class="tab"><span class="ico">⚙</span>SETUP</div>
+      </nav>
     </div>
+    <p>TERM · English · LTR terminal inside an LTR app</p>
   </div>
 
-  <div class="nav">
-    <div class="tab on"><span class="glyph">▶</span>TERM</div>
-    <div class="tab"><span class="glyph">≡</span>ACTIONS</div>
-    <div class="tab"><span class="glyph">↗</span>REPORT</div>
-    <div class="tab"><span class="glyph">!</span>GUIDE</div>
+  <!-- ========================= ACTIONS (ckb, RTL) ======================= -->
+  <div class="frame-wrap">
+    <div class="phone rtl">
+      <header>
+        <div class="brandrow">
+          <svg width="26" height="26" viewBox="0 0 108 108" aria-label="emblem">
+            <path d="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" fill="#07202B"/>
+            <path d="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" fill="none" stroke="#00F0FF" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M43,48 L55,57 L43,66" fill="none" stroke="#00FF9D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M60,66 L71,66" stroke="#00FF9D" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+          <div class="brandtext">
+            <div class="name">یوسف سایبەر</div>
+            <div class="tag">تاقیگەی بەرگری · proot debian · v1.1.0</div>
+          </div>
+          <span class="badge b-amber"><i class="dot"></i>بێ ڕوتفس</span>
+        </div>
+        <div class="langrow">
+          <span class="pill on">کوردی</span><span class="pill">English</span><span class="pill">العربية</span>
+          <span class="telemetry"><i class="dot" style="width:5px;height:5px;border-radius:50%;background:var(--amber);display:inline-block"></i>٠ دانیشتن · 00:02</span>
+        </div>
+      </header>
+      <div class="hairline"></div>
+
+      <main>
+        <div class="section">کۆمەڵە بەرگرییەکان</div>
+
+        <div class="panel red">
+          <div class="row">
+            <div style="flex:1">
+              <div class="title mono">پشکنینی خۆیی CVE-2023-45866</div>
+              <div class="muted" style="margin-top:3px">ئایا ئەم مۆبایلە بەرکەوتەی هەڵمژینی تەختەکلیل بێ مۆڵەتی بلوتوثە؟</div>
+            </div>
+            <span class="badge b-red">ڕێبەر</span>
+          </div>
+        </div>
+
+        <div class="section">جێبەجێکردن</div>
+
+        <div class="panel cyan">
+          <div class="row">
+            <div style="flex:1">
+              <div class="title mono">تەندروستی لینکس</div>
+              <div class="muted" style="margin-top:3px">uname · uptime · دیسک · بیرگە · ناسنامە</div>
+            </div>
+            <div style="text-align:end">
+              <span class="badge b-cyan">ڕوتفس</span>
+              <div class="tiny mono" style="margin-top:4px">60 چرکە</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel green">
+          <div class="row">
+            <div style="flex:1">
+              <div class="title">پشکنینی وشەی نهێنی</div>
+              <div class="muted" style="margin-top:3px">ئینترۆپی و سیاسەت، لە مۆبایل دەمێنێت</div>
+            </div>
+            <span class="badge b-green">ناوخۆیی</span>
+          </div>
+        </div>
+
+        <div class="panel red">
+          <div class="row">
+            <div style="flex:1">
+              <div class="title mono">پاڵاوتنی لۆگ</div>
+              <div class="muted" style="margin-top:3px">هەڵە، ئاگاداری، تەقینەوە، میوانداری قسەکەر</div>
+            </div>
+            <span class="badge b-green">ناوخۆیی</span>
+          </div>
+        </div>
+
+        <div class="muted" style="color:var(--dim);font-size:11px;margin-top:10px">
+          هەموو کردارەکان خوێندنەوە-تەنها یان تەواو ناوخۆیین. پشکنینی تۆڕ تەنها لەناو سەرڤەری
+          خۆتدا دەبێت و هیچ شتێک لە ئامێرەکە دەرناچێت مەگەر خۆت هەناردەی بکەیت.
+        </div>
+      </main>
+
+      <nav>
+        <div class="tab"><span class="ico">▶</span>تێرمیناڵ</div>
+        <div class="tab on"><span class="ico">≡</span>کردارەکان</div>
+        <div class="tab"><span class="ico">↗</span>ڕاپۆرت</div>
+        <div class="tab"><span class="ico">⚠</span>ڕێبەر</div>
+        <div class="tab"><span class="ico">⚙</span>ڕێکخستن</div>
+      </nav>
+    </div>
+    <p>ACTIONS · کوردی · full RTL, terminal & fields stay LTR</p>
   </div>
+
 </div>
 
-<div class="hint">ACTIONS TAB</div>
-
-<div class="phone" style="height:auto">
-  <div class="body" style="padding-top:14px; padding-bottom:14px">
-    <div class="label" style="margin-top:0">DEFENSIVE TOOLKIT</div>
-    <div class="card">
-      <div class="t">CVE-2023-45866 self-check</div>
-      <div class="s">Is this phone exposed to unauthenticated Bluetooth keystroke injection?</div>
-      <span class="tag crimson">GUIDE</span>
-    </div>
-    <div class="grid">
-      <div class="card"><div class="t">Linux health</div><div class="s">uname · uptime · disk · memory</div><span class="tag china">rootfs</span></div>
-      <div class="card"><div class="t">Neighbour cache</div><div class="s">devices already talked to</div><span class="tag emerald">local</span></div>
-      <div class="card"><div class="t">LAN port check</div><div class="s">own subnet, TCP connect</div><span class="tag china">rootfs</span></div>
-      <div class="card"><div class="t">Log triage</div><div class="s">errors, warnings, noisy hosts</div><span class="tag emerald">local</span></div>
-      <div class="card"><div class="t">Hash identify</div><div class="s">offline format detection</div><span class="tag emerald">local</span></div>
-      <div class="card"><div class="t">Password audit</div><div class="s">entropy + policy, on device</div><span class="tag emerald">local</span></div>
-    </div>
-  </div>
+<div class="legend">
+  Palettes: void <code>#05070A</code> · neon <code>#00F0FF</code> / <code>#00FF9D</code> ·
+  amber <code>#FBBF24</code> · crimson <code>#FB7185</code><br>
+  Every string in these frames comes from <code>i18n/Strings.kt</code> (257 keys × 3 languages).
 </div>
 
 </body>

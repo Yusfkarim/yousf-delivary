@@ -2,7 +2,6 @@ package com.cyberlab.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,33 +21,46 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cyberlab.app.core.ActionRunner
 import com.cyberlab.app.core.AppGraph
+import com.cyberlab.app.core.Fmt
 import com.cyberlab.app.core.LineStream
-import com.cyberlab.app.core.LiveSession
 import com.cyberlab.app.core.ReportFormat
 import com.cyberlab.app.core.RuntimePhase
+import com.cyberlab.app.core.RuntimeStatus
 import com.cyberlab.app.core.SessionLine
 import com.cyberlab.app.core.SessionState
+import com.cyberlab.app.i18n.K
+import com.cyberlab.app.i18n.LocalLang
+import com.cyberlab.app.i18n.LocalStrings
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
-fun TerminalScreen(graph: AppGraph) {
+fun TerminalScreen(graph: AppGraph, onOpenGuide: () -> Unit) {
+
+    val s = LocalStrings.current
+    val lang = LocalLang.current
+    val accent = LocalAccent.current
+    val clipboard = LocalClipboardManager.current
 
     val runtime by graph.runtime.status.collectAsState()
     val session by graph.sessions.active.collectAsState()
@@ -63,8 +74,16 @@ fun TerminalScreen(graph: AppGraph) {
     var showBootstrap by remember { mutableStateOf(false) }
     var exportOpen by remember { mutableStateOf(false) }
 
-    val visible = remember(lines, filter) {
-        val query = filter.trim()
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000L)
+            now = System.currentTimeMillis()
+        }
+    }
+
+    val query = filter.trim()
+    val visible = remember(lines, query) {
         if (query.isEmpty()) lines else lines.filter { it.text.contains(query, ignoreCase = true) }
     }
 
@@ -72,142 +91,157 @@ fun TerminalScreen(graph: AppGraph) {
     val atBottom by remember {
         derivedStateOf {
             val info = listState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()
-            last == null || last.index >= info.totalItemsCount - 2
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+            last >= info.totalItemsCount - 2
         }
     }
     LaunchedEffect(visible.size) {
-        if (visible.isNotEmpty() && atBottom) {
-            listState.animateScrollToItem(visible.lastIndex)
-        }
+        if (visible.isNotEmpty() && atBottom) listState.animateScrollToItem(visible.size - 1)
     }
 
     val ready = runtime.phase == RuntimePhase.READY
     val running = session?.meta?.value?.state == SessionState.RUNNING
+    val meta = session?.meta?.value
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 14.dp),
+    ) {
+        Spacer(Modifier.height(10.dp))
 
         RuntimeCard(
             runtime = runtime,
             ready = ready,
             onInitialise = { showBootstrap = true },
-            onGuide = { notice = "Open the GUIDE tab for the CVE-2023-45866 self-check." },
+            onGuide = onOpenGuide,
         )
 
         Spacer(Modifier.height(10.dp))
 
-        // ---- session header + controls ------------------------------------
-        GlassPanel(accent = Cyber.Cyan, padding = 12.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = session?.meta?.value?.title ?: "no session yet",
-                        color = Cyber.Text,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = CyberType.mono,
-                        maxLines = 1,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = session?.let { "${it.meta.value.command}" } ?: "run an action from the ACTIONS tab",
-                        color = Cyber.Dim,
-                        fontSize = 10.sp,
-                        fontFamily = CyberType.mono,
-                        maxLines = 1,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                StatusBadge(
-                    text = session?.meta?.value?.state?.name ?: "IDLE",
-                    color = when (session?.meta?.value?.state) {
-                        SessionState.RUNNING -> Cyber.Cyan
-                        SessionState.DONE -> Cyber.Emerald
-                        SessionState.FAILED -> Cyber.Crimson
-                        SessionState.TIMEOUT -> Cyber.Amber
-                        SessionState.STOPPED -> Cyber.Muted
-                        null -> Cyber.Dim
+        // ---- session bar ---------------------------------------------------
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = meta?.title ?: s[K.termNoSession],
+                    color = Cyber.Text,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = CyberType.mono,
+                    maxLines = 1,
+                )
+                Text(
+                    text = buildString {
+                        append(if (meta == null) s[K.stIdle] else Fmt.state(meta.state, s))
+                        if (meta != null) {
+                            append(" · ")
+                            append(s.f(K.termLines, visible.size))
+                            append(" · ")
+                            append(Fmt.duration((meta.endedAt ?: now) - meta.startedAt))
+                        } else {
+                            append(" · ")
+                            append(s[K.termFromActions])
+                        }
                     },
+                    color = Cyber.Dim,
+                    fontSize = 9.5.sp,
+                    fontFamily = CyberType.mono,
+                    maxLines = 1,
                 )
             }
-
-            Spacer(Modifier.height(10.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeonButton(
-                    text = "STOP",
-                    onClick = { graph.sessions.stop() },
-                    color = Cyber.Crimson,
-                    enabled = running,
-                    compact = true,
-                )
-                GhostButton(
-                    text = "CLEAR",
-                    onClick = {
-                        graph.sessions.clearActive()
-                        notice = null
-                    },
-                    enabled = !running && session != null,
-                )
-                Box {
-                    GhostButton(
-                        text = "EXPORT",
-                        onClick = { exportOpen = true },
-                        enabled = session != null,
-                    )
-                    DropdownMenu(
-                        expanded = exportOpen,
-                        onDismissRequest = { exportOpen = false },
-                    ) {
-                        ReportFormat.entries.forEach { format ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = format.label,
-                                        fontFamily = CyberType.mono,
-                                        fontSize = 12.sp,
-                                        color = Cyber.Text,
-                                    )
-                                },
-                                onClick = {
-                                    exportOpen = false
-                                    val target = session
-                                    if (target != null) {
-                                        runCatching {
-                                            val file = graph.reports.export(target, format)
-                                            graph.reports.share(file)
-                                            notice = "exported ${file.name}"
-                                        }.onFailure { notice = it.message ?: "export failed" }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = "${visible.size} lines",
-                    color = Cyber.Dim,
-                    fontSize = 10.sp,
-                    fontFamily = CyberType.mono,
+            sessionColor(meta?.state).let { tint ->
+                StatusBadge(
+                    text = if (meta == null) s[K.stIdle] else Fmt.state(meta.state, s),
+                    color = tint,
+                    dot = true,
                 )
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
-        // ---- filter -------------------------------------------------------
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (running) {
+                NeonButton(
+                    text = s[K.termStop],
+                    onClick = { graph.sessions.stop(s) },
+                    color = Cyber.Crimson,
+                    compact = true,
+                )
+            } else {
+                GhostButton(
+                    text = s[K.termClear],
+                    onClick = {
+                        graph.sessions.clearActive()
+                        filter = ""
+                        notice = null
+                    },
+                    enabled = session != null,
+                    compact = true,
+                )
+            }
+            GhostButton(
+                text = s[K.copy],
+                onClick = {
+                    val payload = lines.joinToString("\n") { it.text }
+                    if (payload.isNotBlank()) {
+                        clipboard.setText(AnnotatedString(payload))
+                        notice = s[K.repCopied]
+                    }
+                },
+                enabled = lines.isNotEmpty(),
+                compact = true,
+            )
+            Box {
+                GhostButton(
+                    text = s[K.termExport],
+                    onClick = { exportOpen = true },
+                    enabled = session != null,
+                    compact = true,
+                )
+                DropdownMenu(expanded = exportOpen, onDismissRequest = { exportOpen = false }) {
+                    ReportFormat.entries.forEach { format ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = format.label,
+                                    fontFamily = CyberType.mono,
+                                    fontSize = 12.sp,
+                                    color = Cyber.Text,
+                                )
+                            },
+                            onClick = {
+                                exportOpen = false
+                                val target = session
+                                if (target != null) {
+                                    runCatching {
+                                        val file = graph.reports.export(target, format, lang, s)
+                                        graph.reports.share(file, s)
+                                        notice = s.f(K.repExported, file.name)
+                                    }.onFailure { notice = it.message ?: s[K.repFailed] }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
         CyberField(
-            label = "Filter output",
+            label = s[K.termFilter],
             value = filter,
             onValueChange = { filter = it },
-            placeholder = "grep inside the visible log…",
+            placeholder = s[K.termFilterHint],
             mono = true,
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
-        // ---- stream -------------------------------------------------------
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -229,28 +263,28 @@ fun TerminalScreen(graph: AppGraph) {
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         items(visible.size) { index ->
-                            TerminalRow(visible[index])
+                            TerminalRow(visible[index], query, accent)
                         }
                     }
                 }
             }
         }
 
-        // ---- notice + prompt ----------------------------------------------
         notice?.let { message ->
             Text(
                 text = "› $message",
                 color = Cyber.Amber,
                 fontSize = 11.sp,
                 fontFamily = CyberType.mono,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 6.dp),
+                maxLines = 2,
             )
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -261,20 +295,24 @@ fun TerminalScreen(graph: AppGraph) {
                 modifier = Modifier.padding(end = 8.dp),
             )
             Box(Modifier.weight(1f)) {
-                CyberField(
-                    label = "Allow-listed command",
-                    value = custom,
-                    onValueChange = { custom = it },
-                    placeholder = if (ready) "nmap -sT -Pn 192.168.1.1" else "initialise Linux first",
-                    mono = true,
-                )
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                ) {
+                    CyberField(
+                        label = s[K.termCmdLabel],
+                        value = custom,
+                        onValueChange = { custom = it },
+                        placeholder = if (ready) s[K.termCmdHintReady] else s[K.termCmdHintNo],
+                        mono = true,
+                    )
+                }
             }
             Spacer(Modifier.width(8.dp))
             NeonButton(
-                text = "RUN",
+                text = s[K.termRun],
                 onClick = {
-                    val problem = ActionRunner.runCustom(custom.trim(), graph.runtime, graph.sessions)
-                    notice = problem ?: "session started"
+                    val problem = ActionRunner.runCustom(custom.trim(), graph.runtime, graph.sessions, s)
+                    notice = problem?.msg(s) ?: s[K.termNoticeStarted]
                     if (problem == null) custom = ""
                 },
                 enabled = ready && custom.isNotBlank() && !running,
@@ -288,39 +326,66 @@ fun TerminalScreen(graph: AppGraph) {
     }
 }
 
+/** One stream line, with the active search term highlighted (never cropped). */
 @Composable
-private fun TerminalRow(line: SessionLine) {
-    val color = when (line.stream) {
-        LineStream.ERR -> Cyber.Crimson
-        LineStream.SYS -> Cyber.Emerald
-        LineStream.OUT -> Cyber.Text
-    }
+private fun TerminalRow(line: SessionLine, query: String, accent: Color) {
+    val color = streamColor(line.stream)
     Text(
-        text = if (line.stream == LineStream.ERR) "! ${line.text}" else line.text,
+        text = highlight(
+            text = if (line.stream == LineStream.ERR) "! ${line.text}" else line.text,
+            query = query,
+            background = accent,
+        ),
         color = color,
-        fontSize = 11.5.sp,
-        lineHeight = 16.sp,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
         fontFamily = CyberType.mono,
         modifier = Modifier.fillMaxWidth(),
     )
 }
 
+private fun highlight(text: String, query: String, background: Color): AnnotatedString {
+    if (query.isEmpty()) return AnnotatedString(text)
+    val builder = AnnotatedString.Builder(text)
+    var index = text.indexOf(query, 0, ignoreCase = true)
+    var guard = 0
+    while (index >= 0 && guard < 200) {
+        builder.addStyle(
+            SpanStyle(
+                background = background.copy(alpha = 0.28f),
+                color = Cyber.VoidDeep,
+                fontWeight = FontWeight.Bold,
+            ),
+            index,
+            index + query.length,
+        )
+        index = text.indexOf(query, index + query.length, ignoreCase = true)
+        guard++
+    }
+    return builder.toAnnotatedString()
+}
+
 @Composable
 private fun EmptyTerminal(running: Boolean) {
+    val s = LocalStrings.current
     Column(
-        modifier = Modifier.fillMaxSize().padding(20.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Emblem(size = 44.dp, primary = LocalAccent.current)
+        Spacer(Modifier.height(12.dp))
         Text(
-            text = if (running) "waiting for output…" else "no output yet",
+            text = if (running) s[K.termEmptyWaiting] else s[K.termEmptyTitle],
             color = Cyber.Muted,
             fontSize = 12.sp,
             fontFamily = CyberType.mono,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Start with a preset in ACTIONS, or type an allow-listed command below.",
+            text = s[K.termEmptyHint],
             color = Cyber.Dim,
             fontSize = 11.sp,
             lineHeight = 15.sp,
@@ -331,21 +396,22 @@ private fun EmptyTerminal(running: Boolean) {
 
 @Composable
 fun RuntimeCard(
-    runtime: com.cyberlab.app.core.RuntimeStatus,
+    runtime: RuntimeStatus,
     ready: Boolean,
     onInitialise: () -> Unit,
     onGuide: () -> Unit,
 ) {
+    val s = LocalStrings.current
     GlassPanel(accent = if (ready) Cyber.Emerald else Cyber.Amber, padding = 13.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatusBadge(
                         text = when (runtime.phase) {
-                            RuntimePhase.READY -> "LINUX READY"
-                            RuntimePhase.WORKING -> "BOOTSTRAPPING"
-                            RuntimePhase.FAILED -> "ATTENTION"
-                            RuntimePhase.NOT_READY -> "NO ROOTFS"
+                            RuntimePhase.READY -> s[K.stReady]
+                            RuntimePhase.WORKING -> s[K.stWorking]
+                            RuntimePhase.FAILED -> s[K.stFailed]
+                            RuntimePhase.NOT_READY -> s[K.stNotReady]
                         },
                         color = when (runtime.phase) {
                             RuntimePhase.READY -> Cyber.Emerald
@@ -356,7 +422,7 @@ fun RuntimeCard(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "proot · debian",
+                        text = s[K.rtProotLabel],
                         color = Cyber.Dim,
                         fontSize = 10.sp,
                         fontFamily = CyberType.mono,
@@ -364,10 +430,10 @@ fun RuntimeCard(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = runtime.message,
+                    text = runtime.message(s),
                     color = Cyber.Muted,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp,
                     fontFamily = CyberType.mono,
                     maxLines = 2,
                 )
@@ -393,8 +459,8 @@ fun RuntimeCard(
         if (!ready) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NeonButton(text = "INITIALISE LINUX", onClick = onInitialise, compact = true)
-                GhostButton(text = "GUIDE", onClick = onGuide)
+                NeonButton(text = s[K.rtInit], onClick = onInitialise, compact = true)
+                GhostButton(text = s[K.tabGuide], onClick = onGuide, compact = true)
             }
         }
     }

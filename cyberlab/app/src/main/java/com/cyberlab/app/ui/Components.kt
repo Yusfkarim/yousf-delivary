@@ -1,5 +1,6 @@
 package com.cyberlab.app.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +26,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,12 +39,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cyberlab.app.i18n.K
+import com.cyberlab.app.i18n.Lang
+import com.cyberlab.app.i18n.LocalStrings
 
 /** Frosted obsidian slab with a hairline steel border and a faint accent edge. */
 @Composable
 fun GlassPanel(
     modifier: Modifier = Modifier,
-    accent: Color = Cyber.Cyan,
+    accent: Color = LocalAccent.current,
     padding: Dp = 16.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -91,9 +99,10 @@ fun StatusBadge(
             text = text,
             color = color,
             fontSize = 10.sp,
-            letterSpacing = 0.8.sp,
+            letterSpacing = 0.6.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = CyberType.mono,
+            maxLines = 1,
         )
     }
 }
@@ -103,7 +112,7 @@ fun NeonButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    color: Color = Cyber.Cyan,
+    color: Color = LocalAccent.current,
     enabled: Boolean = true,
     compact: Boolean = false,
 ) {
@@ -118,17 +127,18 @@ fun NeonButton(
             )
             .border(1.dp, color.copy(alpha = 0.55f * alpha), Cyber.Pill)
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = if (compact) 12.dp else 18.dp, vertical = if (compact) 7.dp else 11.dp),
+            .padding(horizontal = if (compact) 11.dp else 18.dp, vertical = if (compact) 6.dp else 11.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             color = color.copy(alpha = alpha),
-            fontSize = if (compact) 11.sp else 12.5.sp,
-            letterSpacing = 0.6.sp,
+            fontSize = if (compact) 10.5.sp else 12.5.sp,
+            letterSpacing = 0.4.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = CyberType.mono,
             textAlign = TextAlign.Center,
+            maxLines = 1,
         )
     }
 }
@@ -147,15 +157,16 @@ fun GhostButton(
             .clip(Cyber.Pill)
             .border(1.dp, Cyber.Line, Cyber.Pill)
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = if (compact) 9.dp else 14.dp, vertical = if (compact) 6.dp else 8.dp),
+            .padding(horizontal = if (compact) 8.dp else 13.dp, vertical = if (compact) 5.dp else 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             color = if (enabled) color else color.copy(alpha = 0.4f),
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             fontFamily = CyberType.mono,
+            maxLines = 1,
         )
     }
 }
@@ -166,14 +177,14 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         text = text.uppercase(),
         color = Cyber.Dim,
         fontSize = 10.sp,
-        letterSpacing = 1.6.sp,
+        letterSpacing = 1.2.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = CyberType.mono,
-        modifier = modifier.padding(top = 18.dp, bottom = 8.dp, start = 2.dp),
+        modifier = modifier.padding(top = 14.dp, bottom = 8.dp, start = 2.dp),
     )
 }
 
-/** Labelled input used by presets and the bootstrap dialog. */
+/** Labelled input used by presets, the bootstrap dialog and the terminal prompt. */
 @Composable
 fun CyberField(
     label: String,
@@ -190,7 +201,7 @@ fun CyberField(
             text = label.uppercase(),
             color = Cyber.Dim,
             fontSize = 9.5.sp,
-            letterSpacing = 1.2.sp,
+            letterSpacing = 1.0.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = CyberType.mono,
             modifier = Modifier.padding(bottom = 5.dp),
@@ -206,7 +217,12 @@ fun CyberField(
                 fontFamily = if (mono) CyberType.mono else CyberType.body,
             ),
             placeholder = {
-                Text(placeholder, color = Cyber.Dim, fontSize = 12.sp)
+                Text(
+                    placeholder,
+                    color = Cyber.Dim,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                )
             },
             visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -218,9 +234,9 @@ fun CyberField(
 
 @Composable
 fun fieldColors() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = Cyber.Cyan.copy(alpha = 0.7f),
+    focusedBorderColor = LocalAccent.current.copy(alpha = 0.7f),
     unfocusedBorderColor = Cyber.Line,
-    cursorColor = Cyber.Cyan,
+    cursorColor = LocalAccent.current,
     focusedContainerColor = Cyber.VoidDeep,
     unfocusedContainerColor = Cyber.VoidDeep,
     focusedTextColor = Cyber.Text,
@@ -247,6 +263,7 @@ fun KeyValueRow(key: String, value: String, valueColor: Color = Cyber.Text) {
             text = value,
             color = valueColor,
             fontSize = 11.5.sp,
+            lineHeight = 15.sp,
             fontFamily = CyberType.mono,
             modifier = Modifier.weight(1f),
         )
@@ -291,3 +308,113 @@ fun ActionRow(content: @Composable () -> Unit) {
         content()
     }
 }
+
+/**
+ * The brand mark: a shield traced around a terminal chevron. Drawn with vectors
+ * so it stays crisp at 20dp in the header and at 96dp in SETUP.
+ */
+@Composable
+fun Emblem(
+    modifier: Modifier = Modifier,
+    size: Dp = 30.dp,
+    primary: Color = LocalAccent.current,
+    secondary: Color = Cyber.NeonEmerald,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = w * 0.07f
+        val shield = Path().apply {
+            moveTo(w * 0.50f, h * 0.04f)
+            lineTo(w * 0.93f, h * 0.24f)
+            lineTo(w * 0.93f, h * 0.58f)
+            quadraticBezierTo(w * 0.93f, h * 0.88f, w * 0.50f, h * 0.97f)
+            quadraticBezierTo(w * 0.07f, h * 0.88f, w * 0.07f, h * 0.58f)
+            lineTo(w * 0.07f, h * 0.24f)
+            close()
+        }
+        drawPath(
+            shield,
+            Brush.linearGradient(listOf(primary.copy(alpha = 0.32f), secondary.copy(alpha = 0.10f))),
+        )
+        drawPath(shield, primary, style = Stroke(width = stroke, join = StrokeJoin.Round))
+
+        val chevron = Path().apply {
+            moveTo(w * 0.33f, h * 0.36f)
+            lineTo(w * 0.50f, h * 0.50f)
+            lineTo(w * 0.33f, h * 0.64f)
+        }
+        drawPath(
+            chevron,
+            secondary,
+            style = Stroke(width = stroke * 0.95f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+        drawLine(
+            color = secondary,
+            start = Offset(w * 0.57f, h * 0.64f),
+            end = Offset(w * 0.71f, h * 0.64f),
+            strokeWidth = stroke * 0.95f,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/** EN · کوردی · العربية — always visible, always one tap away. */
+@Composable
+fun LangPills(
+    current: Lang,
+    onSelect: (Lang) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Lang.entries.forEach { lang ->
+            val active = lang == current
+            val tint = if (active) LocalAccent.current else Cyber.Dim
+            Box(
+                modifier = Modifier
+                    .clip(Cyber.Pill)
+                    .background(if (active) tint.copy(alpha = 0.16f) else Color.Transparent)
+                    .border(1.dp, if (active) tint.copy(alpha = 0.55f) else Cyber.Line, Cyber.Pill)
+                    .clickable { onSelect(lang) }
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = lang.native,
+                    color = tint,
+                    fontSize = 10.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    fontFamily = CyberType.body,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** Copy affordance used by the terminal and the session list. */
+@Composable
+fun CopyChip(onCopy: () -> Unit, color: Color = Cyber.Muted, compact: Boolean = true) {
+    val s = LocalStrings.current
+    GhostButton(text = s[K.copy], onClick = onCopy, compact = compact, color = color)
+}
+
+/** Faint CRT scanlines; drawn over the void gradient, never over text contrast. */
+fun Modifier.scanlines(color: Color = Cyber.NeonCyan, spacingDp: Float = 4f, alpha: Float = 0.045f): Modifier =
+    drawBehind {
+        val step = spacingDp * 3f
+        var y = 0f
+        while (y < size.height) {
+            drawLine(
+                color = color.copy(alpha = alpha),
+                start = Offset(0f, y),
+                end = Offset(size.width, y),
+                strokeWidth = 1f,
+            )
+            y += step
+        }
+    }

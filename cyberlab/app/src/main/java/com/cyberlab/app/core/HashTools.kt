@@ -1,5 +1,8 @@
 package com.cyberlab.app.core
 
+import com.cyberlab.app.i18n.K
+import com.cyberlab.app.i18n.Strings
+
 /**
  * Offline hash identification. Pure heuristics — no lookup service, no network,
  * nothing about the user's data leaves the device.
@@ -8,55 +11,64 @@ object HashTools {
 
     private val HEX = Regex("^[0-9a-fA-F]+$")
 
-    fun identify(raw: String): AnalysisResult {
+    fun identify(raw: String, s: Strings): AnalysisResult {
         val hash = raw.trim()
         if (hash.isEmpty()) {
-            return AnalysisResult("Hash identify", listOf(Finding("Input", "empty", Severity.WARN)))
+            return AnalysisResult(s[K.aHashT], listOf(Finding(s[K.anInput], s[K.anEmpty], Severity.WARN)))
         }
 
         val findings = mutableListOf<Finding>()
         val notes = mutableListOf<String>()
 
-        findings += Finding("Length", "${hash.length} chars")
-        findings += Finding("Charset", if (HEX.matches(hash)) "hexadecimal" else "prefixed / base64-ish")
+        findings += Finding(s[K.anLength], "${hash.length}")
+        findings += Finding(s[K.anCharset], if (HEX.matches(hash)) s[K.csHex] else s[K.csPrefixed])
 
         when {
             hash.startsWith("\$2a\$") || hash.startsWith("\$2b\$") || hash.startsWith("\$2y\$") -> {
                 val cost = hash.split('$').getOrNull(2)?.toIntOrNull()
-                findings += Finding("Algorithm", "bcrypt (Blowfish-crypt)", Severity.OK)
-                findings += Finding("Cost", cost?.toString() ?: "unknown", if ((cost ?: 10) < 10) Severity.WARN else Severity.OK)
-                notes += "bcrypt is intentionally slow; a cost of 10–12 is the current norm."
+                findings += Finding(s[K.anAlgorithm], "bcrypt (Blowfish-crypt)", Severity.OK)
+                findings += Finding(
+                    s[K.anCost],
+                    cost?.toString() ?: s[K.vUnknown],
+                    if ((cost ?: 10) < 10) Severity.WARN else Severity.OK,
+                )
+                notes += s[K.nBcrypt]
             }
             hash.startsWith("\$argon2id\$") || hash.startsWith("\$argon2i\$") || hash.startsWith("\$argon2d\$") -> {
-                findings += Finding("Algorithm", "Argon2", Severity.OK)
-                notes += "Argon2id with strong parameters is the modern recommendation (OWASP)."
+                findings += Finding(s[K.anAlgorithm], "Argon2", Severity.OK)
+                notes += s[K.nArgon2]
             }
-            hash.startsWith("\$scrypt\$") -> findings += Finding("Algorithm", "scrypt", Severity.OK)
-            hash.startsWith("\$pbkdf2") -> findings += Finding("Algorithm", "PBKDF2", Severity.OK)
-            hash.startsWith("\$1\$") -> findings += Finding("Algorithm", "MD5-crypt (Unix)", Severity.CRITICAL)
-            hash.startsWith("\$5\$") -> findings += Finding("Algorithm", "SHA-256-crypt (Unix)", Severity.WARN)
-            hash.startsWith("\$6\$") -> findings += Finding("Algorithm", "SHA-512-crypt (Unix)", Severity.OK)
-            hash.startsWith("\$apr1\$") -> findings += Finding("Algorithm", "Apache apr1 (MD5)", Severity.CRITICAL)
+            hash.startsWith("\$scrypt\$") -> findings += Finding(s[K.anAlgorithm], "scrypt", Severity.OK)
+            hash.startsWith("\$pbkdf2") -> findings += Finding(s[K.anAlgorithm], "PBKDF2", Severity.OK)
+            hash.startsWith("\$1\$") -> findings += Finding(s[K.anAlgorithm], "MD5-crypt (Unix)", Severity.CRITICAL)
+            hash.startsWith("\$5\$") -> findings += Finding(s[K.anAlgorithm], "SHA-256-crypt (Unix)", Severity.WARN)
+            hash.startsWith("\$6\$") -> findings += Finding(s[K.anAlgorithm], "SHA-512-crypt (Unix)", Severity.OK)
+            hash.startsWith("\$apr1\$") -> findings += Finding(s[K.anAlgorithm], "Apache apr1 (MD5)", Severity.CRITICAL)
             hash.startsWith("{SSHA}") || hash.startsWith("{SHA}") || hash.startsWith("{MD5}") -> {
-                findings += Finding("Algorithm", "LDAP/LDIF scheme", Severity.WARN)
+                findings += Finding(s[K.anAlgorithm], "LDAP/LDIF scheme", Severity.WARN)
             }
-            HEX.matches(hash) -> identifyHex(hash, findings, notes)
+            HEX.matches(hash) -> identifyHex(hash, findings, notes, s)
             else -> {
-                findings += Finding("Algorithm", "unknown", Severity.WARN)
-                notes += "Not a recognised hex or modular-crypt format. Copy the exact string, including any \$ prefixes."
+                findings += Finding(s[K.anAlgorithm], s[K.vUnknown], Severity.WARN)
+                notes += s[K.nUnknownFormat]
             }
         }
 
         val weak = findings.any { it.severity == Severity.CRITICAL }
         findings += Finding(
-            "Verdict",
-            if (weak) "weak / legacy — rehash with Argon2id or bcrypt" else "plausible modern format",
+            s[K.anVerdict],
+            if (weak) s[K.vWeak] else s[K.vPlausible],
             if (weak) Severity.CRITICAL else Severity.OK,
         )
-        return AnalysisResult("Hash identify", findings, notes)
+        return AnalysisResult(s[K.aHashT], findings, notes)
     }
 
-    private fun identifyHex(hash: String, findings: MutableList<Finding>, notes: MutableList<String>) {
+    private fun identifyHex(
+        hash: String,
+        findings: MutableList<Finding>,
+        notes: MutableList<String>,
+        s: Strings,
+    ) {
         val length = hash.length
         val candidates = when (length) {
             16 -> listOf("MySQL323 / DES crypt half", "truncated digest")
@@ -69,15 +81,15 @@ object HashTools {
             else -> emptyList()
         }
         if (candidates.isEmpty()) {
-            findings += Finding("Algorithm", "unrecognised hex length ($length)", Severity.WARN)
+            findings += Finding(s[K.anAlgorithm], s.f(K.vUnrecognised, length), Severity.WARN)
             return
         }
-        findings += Finding("Likely", candidates.joinToString(" / "), Severity.INFO)
+        findings += Finding(s[K.anLikely], candidates.joinToString(" / "), Severity.INFO)
         if (length == 32 || length == 40) {
-            findings += Finding("Confidence", "high on format, ambiguous on algorithm", Severity.WARN)
-            notes += "A bare MD5/SHA-1 digest is unsalted and fast to attack — treat it as compromised if it comes from a real credential store."
+            findings += Finding(s[K.anConfidence], s[K.vHighFormat], Severity.WARN)
+            notes += s[K.nUnsalted]
         } else if (length == 64 || length == 128) {
-            notes += "Unsalted SHA-2 digests are fast to brute-force; they are fine for file checksums, not for passwords."
+            notes += s[K.nSha2]
         }
     }
 }

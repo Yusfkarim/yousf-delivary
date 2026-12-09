@@ -1,10 +1,12 @@
 package com.cyberlab.app.core
 
+import com.cyberlab.app.i18n.K
+import com.cyberlab.app.i18n.Strings
 import java.io.File
 
 /**
  * Local log triage: reads only the file the user picked, never uploads anything.
- * Produces counts, the worst offenders and a handful of representative lines.
+ * Produces counts, the worst offenders, error bursts and representative lines.
  */
 object LogTriage {
 
@@ -14,14 +16,15 @@ object LogTriage {
     private val WARN = Regex("(?i)\\b(warn(?:ing)?|deprecated|retry|retrying|slow|throttl)\\b")
     private val IPV4 = Regex("\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b")
     private val TIMESTAMP = Regex("\\b\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}\\b")
+    private val MINUTE = Regex("\\b\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}\\b")
     private val NOISE = Regex("(0x[0-9a-fA-F]+|\\d{2,}|[0-9a-f]{8,}|\\s+)")
 
-    fun triage(file: File, maxLines: Int = 20_000): AnalysisResult {
+    fun triage(file: File, s: Strings, maxLines: Int = 20_000): AnalysisResult {
         if (!file.exists() || !file.canRead()) {
             return AnalysisResult(
-                "Log triage",
-                listOf(Finding("File", "unreadable", Severity.WARN)),
-                listOf("Pick a file again — the exchange copy may have been cleaned up."),
+                s[K.aLogTriageT],
+                listOf(Finding(s[K.anFile], s[K.eFileMissing], Severity.WARN)),
+                listOf(s[K.eFileMissing]),
             )
         }
 
@@ -32,6 +35,7 @@ object LogTriage {
         val samples = mutableListOf<String>()
         val templates = mutableMapOf<String, Int>()
         val ips = mutableMapOf<String, Int>()
+        val burst = mutableMapOf<String, Int>()
         var firstStamp: String? = null
         var lastStamp: String? = null
 
@@ -44,23 +48,25 @@ object LogTriage {
                 total++
                 if (line.isBlank()) continue
 
-                if (TIMESTAMP.containsMatchIn(line)) {
-                    val stamp = TIMESTAMP.find(line)?.value
-                    if (stamp != null) {
-                        if (firstStamp == null) firstStamp = stamp
-                        lastStamp = stamp
-                    }
+                TIMESTAMP.find(line)?.value?.let { stamp ->
+                    if (firstStamp == null) firstStamp = stamp
+                    lastStamp = stamp
                 }
 
                 val isError = ERROR.containsMatchIn(line)
                 val isWarn = !isError && WARN.containsMatchIn(line)
                 if (isError) errors++ else if (isWarn) warnings++
 
-                for (match in IPV4.findAll(line)) {
-                    ips[match.value] = (ips[match.value] ?: 0) + 1
+                if (isError) {
+                    MINUTE.find(line)?.value?.let { minute ->
+                        burst[minute] = (burst[minute] ?: 0) + 1
+                    }
                 }
 
                 if (isError || isWarn) {
+                    for (match in IPV4.findAll(line)) {
+                        ips[match.value] = (ips[match.value] ?: 0) + 1
+                    }
                     val template = NOISE.replace(line.trim(), " ").take(90)
                     templates[template] = (templates[template] ?: 0) + 1
                     if (samples.size < 12) samples += line.trim().take(180)
@@ -69,9 +75,12 @@ object LogTriage {
         }
 
         val findings = mutableListOf<Finding>()
-        findings += Finding("Lines scanned", "$total" + if (truncated) " (capped)" else "")
         findings += Finding(
-            "Errors / critical",
+            s[K.anLines],
+            total.toString() + if (truncated) " ${s[K.anCapped]}" else "",
+        )
+        findings += Finding(
+            s[K.anErrors],
             errors.toString(),
             when {
                 errors == 0 -> Severity.OK
@@ -79,28 +88,40 @@ object LogTriage {
                 else -> Severity.CRITICAL
             },
         )
-        findings += Finding("Warnings", warnings.toString(), if (warnings > 0) Severity.WARN else Severity.OK)
-        findings += Finding("Distinct IPv4 addresses", ips.size.toString(), Severity.INFO)
+        findings += Finding(s[K.anWarnings], warnings.toString(), if (warnings > 0) Severity.WARN else Severity.OK)
+        findings += Finding(s[K.anHosts], ips.size.toString(), Severity.INFO)
         if (firstStamp != null || lastStamp != null) {
-            findings += Finding("Time window", "${firstStamp ?: "?"} → ${lastStamp ?: "?"}", Severity.INFO)
+            findings += Finding(s[K.anWindow], "${firstStamp ?: "?"} → ${lastStamp ?: "?"}", Severity.INFO)
+        }
+
+        val worstBurst = burst.entries.maxByOrNull { it.value }
+        if (worstBurst != null && worstBurst.value >= 5) {
+            findings += Finding(
+                s.f(K.anBurst, worstBurst.value),
+                worstBurst.key,
+                if (worstBurst.value >= 20) Severity.CRITICAL else Severity.WARN,
+            )
+        } else {
+            findings += Finding(s[K.anQuiet], "-", Severity.OK)
         }
 
         val notes = mutableListOf<String>()
         val hottest = templates.entries.sortedByDescending { it.value }.take(5)
         if (hottest.isNotEmpty()) {
-            notes += "Top recurring messages:"
-            hottest.forEach { (template, count) -> notes += "  ×$count  $template" }
+            notes += s[K.anTopMessages]
+            notes += hottest.map { (template, count) -> "  ×$count  $template" }
         }
         val noisiestHosts = ips.entries.sortedByDescending { it.value }.take(5)
         if (noisiestHosts.isNotEmpty()) {
-            notes += "Most mentioned hosts: " + noisiestHosts.joinToString(", ") { "${it.key} (${it.value})" }
+            notes += s[K.anTopHosts]
+            notes += noisiestHosts.map { (host, count) -> "  $host (×$count)" }
         }
         if (samples.isNotEmpty()) {
-            notes += "Representative lines:"
-            notes += samples
+            notes += s[K.anSamples]
+            notes += samples.map { "  $it" }
         }
-        if (truncated) notes += "Only the first $maxLines lines were analysed."
+        if (truncated) notes += s.f(K.anTruncated, maxLines)
 
-        return AnalysisResult("Log triage · ${file.name}", findings, notes)
+        return AnalysisResult("${s[K.aLogTriageT]} · ${file.name}", findings, notes)
     }
 }

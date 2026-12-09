@@ -1,5 +1,7 @@
 package com.cyberlab.app.core
 
+import com.cyberlab.app.i18n.K
+import com.cyberlab.app.i18n.Strings
 import kotlin.math.ln
 import kotlin.math.pow
 
@@ -16,9 +18,9 @@ object PasswordAudit {
         "trustno1", "changeme", "default", "test123", "temp123", "p@ssw0rd", "111111", "000000",
     )
 
-    fun audit(password: String): AnalysisResult {
+    fun audit(password: String, s: Strings): AnalysisResult {
         if (password.isEmpty()) {
-            return AnalysisResult("Password audit", listOf(Finding("Input", "empty", Severity.WARN)))
+            return AnalysisResult(s[K.aPwT], listOf(Finding(s[K.anInput], s[K.anEmpty], Severity.WARN)))
         }
 
         val findings = mutableListOf<Finding>()
@@ -26,52 +28,58 @@ object PasswordAudit {
 
         val length = password.length
         val classes = classify(password)
-        val alphabet = alphabetSize(classes)
-        val entropy = if (alphabet > 0) length * (ln(alphabet.toDouble()) / ln(2.0)) else 0.0
+        val entropy = entropyBits(password)
 
-        findings += Finding("Length", "$length characters", if (length < 12) Severity.WARN else Severity.OK)
-        findings += Finding("Character classes", classes.describe(), if (classes.count < 3) Severity.WARN else Severity.OK)
         findings += Finding(
-            "Estimated entropy",
-            "${entropy.toInt()} bits",
+            s[K.anLength],
+            "$length",
+            if (length < 12) Severity.WARN else Severity.OK,
+        )
+        findings += Finding(
+            s[K.anClasses],
+            describe(classes, s),
+            if (classes.count < 3) Severity.WARN else Severity.OK,
+        )
+        findings += Finding(
+            s[K.anEntropy],
+            "${entropy.toInt()} bit",
             when {
-                entropy < 40 -> Severity.CRITICAL
-                entropy < 60 -> Severity.WARN
-                entropy < 80 -> Severity.OK
+                entropy < 40.0 -> Severity.CRITICAL
+                entropy < 60.0 -> Severity.WARN
                 else -> Severity.OK
             },
         )
 
         val lower = password.lowercase()
         val hits = mutableListOf<String>()
-        if (lower in COMMON) hits += "appears in the common-password list"
-        if (COMMON.any { it.length >= 5 && lower.contains(it) }) hits += "contains a well-known word"
-        if (Regex("(.)\\1{2,}").containsMatchIn(password)) hits += "has a character repeated 3+ times"
+        if (lower in COMMON) hits += s[K.vCommon]
+        if (COMMON.any { it.length >= 5 && lower.contains(it) }) hits += s[K.vKnownWord]
+        if (Regex("(.)\\1{2,}").containsMatchIn(password)) hits += s[K.vRepeat]
         if (Regex("(0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|qwer|wert|asdf|sdfg|zxcv)").containsMatchIn(lower)) {
-            hits += "contains a keyboard/alphabet sequence"
+            hits += s[K.vSequence]
         }
-        if (Regex("(19|20)\\d{2}").containsMatchIn(password)) hits += "contains a year"
-        if (lower == lower.reversed() && length > 2) hits += "is a palindrome"
+        if (Regex("(19|20)\\d{2}").containsMatchIn(password)) hits += s[K.vYear]
+        if (lower == lower.reversed() && length > 2) hits += s[K.vPalindrome]
 
         if (hits.isEmpty()) {
-            findings += Finding("Pattern scan", "no obvious pattern found", Severity.OK)
+            findings += Finding(s[K.anPatternScan], s[K.vNoPattern], Severity.OK)
         } else {
-            hits.forEachIndexed { index, hit -> findings += Finding("Pattern ${index + 1}", hit, Severity.WARN) }
+            hits.forEachIndexed { index, hit -> findings += Finding(s.f(K.vNPattern, index + 1), hit, Severity.WARN) }
         }
 
         val verdict = when {
-            lower in COMMON || entropy < 40 -> Severity.CRITICAL to "weak — replace it"
-            entropy < 60 || hits.isNotEmpty() -> Severity.WARN to "usable but improvable"
-            else -> Severity.OK to "strong for a human-chosen secret"
+            lower in COMMON || entropy < 40.0 -> Severity.CRITICAL to s[K.vReplace]
+            entropy < 60.0 || hits.isNotEmpty() -> Severity.WARN to s[K.vImprovable]
+            else -> Severity.OK to s[K.vStrong]
         }
-        findings += Finding("Verdict", verdict.second, verdict.first)
+        findings += Finding(s[K.anVerdict], verdict.second, verdict.first)
 
-        notes += "Target ≥ 12 characters or a 4-word passphrase (≈ 80 bits)."
-        notes += "Never reuse it: one breach should never open a second account."
-        notes += "A password manager beats memorising; store the master phrase offline."
-        if (classes.count < 3) notes += "Mix cases, digits and symbols, or simply make it longer."
+        notes += s[K.nTarget12]
+        notes += s[K.nNoReuse]
+        notes += s[K.nManager]
+        if (classes.count < 3) notes += s[K.nMixClasses]
 
-        return AnalysisResult("Password audit", findings, notes)
+        return AnalysisResult(s[K.aPwT], findings, notes)
     }
 
     private data class Classes(
@@ -82,15 +90,16 @@ object PasswordAudit {
         val spaces: Boolean,
     ) {
         val count: Int get() = listOf(lower, upper, digits, symbols, spaces).count { it }
-        fun describe(): String {
-            val parts = mutableListOf<String>()
-            if (lower) parts += "lower"
-            if (upper) parts += "UPPER"
-            if (digits) parts += "digits"
-            if (symbols) parts += "symbols"
-            if (spaces) parts += "spaces"
-            return if (parts.isEmpty()) "none" else parts.joinToString(" · ")
-        }
+    }
+
+    private fun describe(classes: Classes, s: Strings): String {
+        val parts = mutableListOf<String>()
+        if (classes.lower) parts += s[K.csLower]
+        if (classes.upper) parts += s[K.csUpper]
+        if (classes.digits) parts += s[K.csDigits]
+        if (classes.symbols) parts += s[K.csSymbols]
+        if (classes.spaces) parts += s[K.csSpaces]
+        return if (parts.isEmpty()) s[K.csNone] else parts.joinToString(" · ")
     }
 
     private fun classify(password: String): Classes = Classes(
@@ -112,11 +121,14 @@ object PasswordAudit {
         return size
     }
 
+    private fun entropyBits(password: String): Double {
+        val alphabet = alphabetSize(classify(password)).coerceAtLeast(2)
+        return password.length * (ln(alphabet.toDouble()) / ln(2.0))
+    }
+
     /** Utility used by the UI to render a strength meter (0f..1f). */
     fun strength(password: String): Float {
         if (password.isEmpty()) return 0f
-        val classes = classify(password)
-        val bits = password.length * (ln(alphabetSize(classes).coerceAtLeast(2).toDouble()) / ln(2.0))
-        return (bits / 100.0).toFloat().coerceIn(0f, 1f).let { it.pow(0.9f) }
+        return (entropyBits(password) / 100.0).toFloat().coerceIn(0f, 1f).pow(0.9f)
     }
 }

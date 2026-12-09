@@ -13,11 +13,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cyberlab.app.core.AppGraph
 import com.cyberlab.app.core.RuntimePhase
+import com.cyberlab.app.i18n.K
+import com.cyberlab.app.i18n.LocalStrings
 import kotlinx.coroutines.launch
 
 /**
@@ -28,6 +32,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun BootstrapDialog(graph: AppGraph, onDismiss: () -> Unit) {
 
+    val s = LocalStrings.current
     val status by graph.runtime.status.collectAsState()
     val scope = rememberCoroutineScope()
 
@@ -43,31 +48,31 @@ fun BootstrapDialog(graph: AppGraph, onDismiss: () -> Unit) {
         shape = Cyber.Card,
         title = {
             Text(
-                text = "INITIALISE LINUX",
+                text = s[K.bsTitle],
                 color = Cyber.Text,
                 fontSize = 15.sp,
-                letterSpacing = 1.sp,
+                letterSpacing = 0.6.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = CyberType.mono,
             )
         },
         text = {
             Column {
-                HintText(
-                    "Paste a Debian/Ubuntu rootfs tarball (.tar.xz or .tar.gz). " +
-                        "It is unpacked into the app's private storage — HOME=/root, " +
-                        "TMPDIR=/tmp and XDG_* live inside it and persist across restarts.",
-                )
+                HintText(s[K.bsHelp])
                 Spacer(Modifier.height(12.dp))
-                CyberField(
-                    label = "Rootfs URL",
-                    value = url,
-                    onValueChange = { url = it },
-                    placeholder = "https://…/debian-bookworm-aarch64.tar.xz",
-                )
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                ) {
+                    CyberField(
+                        label = s[K.bsUrl],
+                        value = url,
+                        onValueChange = { url = it },
+                        placeholder = s[K.bsUrlHint],
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = status.message,
+                    text = status.message(s),
                     color = when (status.phase) {
                         RuntimePhase.READY -> Cyber.Emerald
                         RuntimePhase.FAILED -> Cyber.Crimson
@@ -88,18 +93,14 @@ fun BootstrapDialog(graph: AppGraph, onDismiss: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.height(10.dp))
-                HintText(
-                    "Good sources: termux/proot-distro release assets (aarch64) or your own " +
-                        "`docker export | tar -czf` image. Only HTTP(S) URLs are accepted.",
-                    color = Cyber.Dim,
-                )
+                HintText(s[K.bsSourceHint], color = Cyber.Dim)
                 if (installed) {
                     Spacer(Modifier.height(10.dp))
                     GhostButton(
-                        text = "RESET ROOTFS",
+                        text = s[K.bsReset],
                         onClick = {
                             graph.runtime.reset()
-                            error = "rootfs removed"
+                            error = s[K.bsResetDone]
                         },
                         enabled = !busy,
                         color = Cyber.Crimson,
@@ -109,25 +110,25 @@ fun BootstrapDialog(graph: AppGraph, onDismiss: () -> Unit) {
         },
         confirmButton = {
             NeonButton(
-                text = if (busy) "WORKING…" else "INSTALL",
+                text = if (busy) s[K.bsWorking] else s[K.bsInstall],
                 enabled = !busy,
                 onClick = {
                     if (url.isBlank()) {
-                        error = "Paste a rootfs URL first"
+                        error = s[K.bsUrlRequired]
                         return@NeonButton
                     }
                     error = null
                     scope.launch {
                         val result = graph.runtime.bootstrap(url.trim())
                         if (result.isFailure) {
-                            error = result.exceptionOrNull()?.message ?: "bootstrap failed"
+                            error = result.exceptionOrNull()?.message ?: s[K.bsFailed]
                         }
                     }
                 },
             )
         },
         dismissButton = {
-            GhostButton(text = "CLOSE", onClick = onDismiss, enabled = !busy)
+            GhostButton(text = s[K.bsClose], onClick = onDismiss, enabled = !busy)
         },
     )
 }

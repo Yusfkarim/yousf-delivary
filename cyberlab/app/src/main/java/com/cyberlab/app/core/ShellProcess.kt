@@ -2,7 +2,6 @@ package com.cyberlab.app.core
 
 import java.io.BufferedReader
 import java.io.File
-import java.io.InputStreamReader
 
 /** Which stream a terminal line came from, so the UI can colour it. */
 enum class LineStream { OUT, ERR, SYS }

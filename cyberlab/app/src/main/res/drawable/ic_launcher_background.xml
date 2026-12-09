@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Obsidian plate with a faint circuit grid; sits behind the shield. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#05070A"
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+    <path
+        android:strokeColor="#101B26"
+        android:strokeWidth="0.8"
+        android:pathData="M0,27 L108,27 M0,54 L108,54 M0,81 L108,81 M27,0 L27,108 M54,0 L54,108 M81,0 L81,108" />
+    <path
+        android:fillColor="#08131B"
+        android:pathData="M0,0 L108,0 L108,54 L0,54 Z" />
+    <path
+        android:strokeColor="#16283A"
+        android:strokeWidth="1"
+        android:pathData="M0,27 L108,27 M0,54 L108,54 M27,0 L27,108 M54,0 L54,108 M81,0 L81,108" />
+</vector>
