@@ -10,6 +10,10 @@ on:
     paths:
       - 'cyberlab/**'
       - '.github/workflows/cyberlab-apk.yml'
+  pull_request:
+    paths:
+      - 'cyberlab/**'
+      - '.github/workflows/cyberlab-apk.yml'
   workflow_dispatch:
 
 permissions:
