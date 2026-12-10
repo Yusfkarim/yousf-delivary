@@ -646,6 +646,49 @@ def check_logic() -> None:
     ok("logic rules")
 
 
+
+# --------------------------------------------------------------------------
+# 9. functions that take a `K` parameter must be called with `K.x`, not `s[K.x]`
+#    (this is exactly the GuideScreen compile error the runner reported)
+# --------------------------------------------------------------------------
+
+def check_key_params() -> None:
+    for path in kt_files():
+        raw = path.read_text(encoding="utf-8")
+        if path.name == "Strings.kt":
+            continue
+        # declarations whose parameter list mentions a `: K` type
+        for match in re.finditer(r"fun\s+(\w+)\s*\(([^)]*)\)", raw, re.S):
+            name, params = match.group(1), match.group(2)
+            if not re.search(r":\s*K\b", params):
+                continue
+            # a String parameter may be mixed in; only flag the wrong argument shape
+            for call in re.finditer(rf"(?<![\w.]){name}\s*\(\s*s\[", raw):
+                line = raw[:call.start()].count("\n") + 1
+                fail(f"{rel(path)}:{line}: {name}(…) takes a K, got s[K…] (String)")
+        ok(f"key params {rel(path)}")
+
+
+
+# --------------------------------------------------------------------------
+# 10. every `import` must resolve to a dependency that is actually declared
+# --------------------------------------------------------------------------
+
+ALLOWED_IMPORT_ROOTS = (
+    "android.", "androidx.", "java.", "javax.", "kotlin.", "kotlinx.",
+    "org.json.", "org.tukaani.xz.", "com.cyberlab.app.",
+)
+
+
+def check_import_scopes() -> None:
+    for path in kt_files():
+        raw = path.read_text(encoding="utf-8")
+        for symbol in re.findall(r"^import\s+([\w.]+)", raw, re.M):
+            if not symbol.startswith(ALLOWED_IMPORT_ROOTS):
+                fail(f"{rel(path)}: import {symbol} is outside the declared dependency set")
+    ok("import scopes")
+
+
 def main() -> int:
     print(f"Yousf Cyber verify · {len(kt_files())} Kotlin files")
     check_structure()
@@ -658,6 +701,8 @@ def main() -> int:
     check_safety()
     check_build()
     check_logic()
+    check_key_params()
+    check_import_scopes()
 
     for note in notes:
         print(f"note: {note}")

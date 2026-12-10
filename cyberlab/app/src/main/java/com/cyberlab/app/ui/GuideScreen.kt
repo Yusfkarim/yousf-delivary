@@ -103,11 +103,11 @@ fun GuideScreen(graph: AppGraph) {
 
         item {
             GlassPanel(accent = Cyber.Amber) {
-                ChecklistItem(s[K.chk1])
-                ChecklistItem(s[K.chk2])
-                ChecklistItem(s[K.chk3])
-                ChecklistItem(s[K.chk4])
-                ChecklistItem(s[K.chk5])
+                ChecklistItem(K.chk1)
+                ChecklistItem(K.chk2)
+                ChecklistItem(K.chk3)
+                ChecklistItem(K.chk4)
+                ChecklistItem(K.chk5)
                 Spacer(Modifier.height(12.dp))
                 NeonButton(
                     text = s[K.gOpenBt],
