@@ -44,10 +44,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
-    env:
-      # Used for the APK / release asset name; falls back for non-tag runs.
-      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/cyberlab-v') && github.ref_name || '' }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -106,6 +102,7 @@ jobs:
           echo "name=$NAME"  >> "$GITHUB_OUTPUT"
           echo "code=$CODE"  >> "$GITHUB_OUTPUT"
           echo "sha=$SHA"    >> "$GITHUB_OUTPUT"
+          echo "tag=cyberlab-v${NAME}" >> "$GITHUB_OUTPUT"
           ls -lh "$OUT"
           {
             echo '### یوسف سایبەر · debug APK'
@@ -127,10 +124,12 @@ jobs:
           retention-days: 90
 
       - name: Publish / refresh GitHub Release
-        if: env.RELEASE_TAG != ''
+        # Runs on `main` (including the daily schedule) and on cyberlab-v* tags,
+        # so the APK reaches Releases without anyone pressing a button.
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/cyberlab-v'))
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ env.RELEASE_TAG }}
+          TAG: ${{ steps.apk.outputs.tag }}
           VN: ${{ steps.apk.outputs.name }}
           VC: ${{ steps.apk.outputs.code }}
           SHA: ${{ steps.apk.outputs.sha }}
