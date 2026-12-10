@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Obsidian void used by the launcher background and the system bars. -->
-    <color name="void">#05070A</color>
+    <color name="cyber_void">#05070A</color>
     <color name="neon_cyan">#22D3EE</color>
 </resources>

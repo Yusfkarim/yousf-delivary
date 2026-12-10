@@ -466,6 +466,62 @@ def check_resources() -> None:
     ok(f"resources {len(xml_files)} xml files")
 
 
+
+# --------------------------------------------------------------------------
+# 5b. resource names must be legal Android identifiers (this caught `void`)
+# --------------------------------------------------------------------------
+
+JAVA_RESERVED_WORDS = {
+    "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class",
+    "const", "continue", "default", "do", "double", "else", "enum", "extends", "final",
+    "finally", "float", "for", "goto", "if", "implements", "import", "instanceof", "int",
+    "interface", "long", "native", "new", "package", "private", "protected", "public",
+    "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this",
+    "throw", "throws", "transient", "try", "void", "volatile", "while", "true", "false",
+    "null", "var", "record", "sealed", "yield",
+}
+ANDROID_RES_NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+
+def check_resource_names() -> None:
+    named_tags = {"string", "color", "dimen", "bool", "integer", "fraction", "array"}
+    for path in sorted(MAIN.rglob("*.xml")):
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            continue
+        for element in root.iter():
+            name = element.attrib.get("name")
+            if not name or element.tag not in named_tags | {"style"}:
+                continue
+            if element.tag == "style":
+                # Theme.CyberLab → every dot-separated segment must be safe
+                for segment in name.split("."):
+                    if segment.lower() in JAVA_RESERVED_WORDS:
+                        fail(f"{rel(path)}: style segment '{segment}' is a reserved word")
+                    if not segment[:1].isalpha() and not segment.startswith("_"):
+                        fail(f"{rel(path)}: style '{name}' must start with a letter")
+                continue
+            if name.lower() in JAVA_RESERVED_WORDS:
+                fail(f"{rel(path)}: <{element.tag} name=\"{name}\"> — reserved Java keyword, "
+                     f"AAPT rejects it (rename to e.g. cyber_{name})")
+            if not ANDROID_RES_NAME.match(name):
+                fail(f"{rel(path)}: <{element.tag} name=\"{name}\"> is not a valid Android resource name")
+
+    for folder in RES.iterdir():
+        if not folder.is_dir():
+            continue
+        for entry in folder.iterdir():
+            if entry.is_dir():
+                continue
+            base = entry.name.split(".")[0]
+            if base.lower() in JAVA_RESERVED_WORDS:
+                fail(f"{rel(entry)}: file name '{base}' is a reserved Java keyword")
+            if not ANDROID_RES_NAME.match(base):
+                fail(f"{rel(entry)}: file name '{base}' is not a valid Android resource name")
+    ok("resource names")
+
+
 # --------------------------------------------------------------------------
 # 6. safety invariants of the action catalogue
 # --------------------------------------------------------------------------
@@ -598,6 +654,7 @@ def main() -> int:
     check_localization()
     check_literals()
     check_resources()
+    check_resource_names()
     check_safety()
     check_build()
     check_logic()
