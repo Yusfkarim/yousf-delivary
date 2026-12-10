@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Yousf Cyber mark: shield + terminal chevron + cursor, inside the 72dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- shield body -->
+    <path
+        android:fillColor="#07202B"
+        android:pathData="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" />
+    <!-- shield outline -->
+    <path
+        android:strokeColor="#00F0FF"
+        android:strokeWidth="2.6"
+        android:strokeLineJoin="round"
+        android:pathData="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" />
+    <!-- circuit studs -->
+    <path
+        android:fillColor="#00F0FF"
+        android:pathData="M51.6,31.4 L56.4,31.4 L56.4,36.2 L51.6,36.2 Z" />
+    <path
+        android:fillColor="#00FF9D"
+        android:pathData="M33.4,44 L37,44 L37,47.6 L33.4,47.6 Z" />
+    <path
+        android:fillColor="#00FF9D"
+        android:pathData="M71,44 L74.6,44 L74.6,47.6 L71,47.6 Z" />
+    <!-- prompt chevron -->
+    <path
+        android:strokeColor="#00FF9D"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M43,48 L55,57 L43,66" />
+    <!-- cursor -->
+    <path
+        android:strokeColor="#00FF9D"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:pathData="M60,66 L71,66" />
+</vector>

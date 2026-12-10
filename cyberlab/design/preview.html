@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>یوسف سایبەر · Yousf Cyber — UI preview</title>
+<style>
+  :root {
+    --void:#05070A; --void-deep:#020405; --panel:#0B1016; --panel-high:#111A24;
+    --line:#1B2836; --line-soft:#141E28; --text:#DCE7F3; --muted:#7C8CA0; --dim:#55647A;
+    --cyan:#22D3EE; --neon:#00F0FF; --emerald:#34D399; --neon-green:#00FF9D;
+    --crimson:#FB7185; --amber:#FBBF24;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; padding:36px 18px 60px; background:#020405; color:var(--text);
+    font-family:var(--sans);
+    background-image: radial-gradient(circle at 50% 0%, #06121A 0%, #020405 62%);
+  }
+  h1 { text-align:center; font-size:19px; letter-spacing:.5px; margin:0 0 4px; }
+  .sub { text-align:center; color:var(--dim); font:11px/1.6 var(--mono); margin-bottom:28px; }
+  .stage { display:flex; gap:34px; justify-content:center; flex-wrap:wrap; }
+  .frame-wrap { text-align:center; }
+  .frame-wrap > p { color:var(--dim); font:10.5px var(--mono); letter-spacing:.08em; margin-top:10px; }
+  .phone {
+    width:375px; height:812px; border-radius:34px; overflow:hidden; position:relative;
+    background:linear-gradient(180deg,#05070A 0%,#020405 55%,#05070A 100%);
+    border:1px solid #16202B; box-shadow:0 24px 60px -20px #000, 0 0 0 6px #0A0D12;
+    display:flex; flex-direction:column;
+  }
+  .phone::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(180deg, rgba(0,240,255,.045) 0 1px, transparent 1px 4px);
+  }
+  /* ---------- header ---------- */
+  header { padding:10px 14px 0; }
+  .brandrow { display:flex; align-items:center; gap:9px; }
+  .brandtext { flex:1; min-width:0; }
+  .brandtext .name { font-size:15px; font-weight:700; line-height:1.25; }
+  .brandtext .tag { font:8.5px var(--mono); color:var(--dim); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .badge {
+    display:inline-flex; align-items:center; gap:5px; padding:3.5px 9px; border-radius:999px;
+    font:bold 9.5px var(--mono); letter-spacing:.04em; white-space:nowrap;
+  }
+  .badge .dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .b-green { color:var(--emerald); background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.35); }
+  .b-amber { color:var(--amber); background:rgba(251,191,36,.12); border:1px solid rgba(251,191,36,.35); }
+  .b-cyan  { color:var(--cyan);  background:rgba(34,211,238,.12);  border:1px solid rgba(34,211,238,.35); }
+  .b-red   { color:var(--crimson); background:rgba(251,113,133,.12); border:1px solid rgba(251,113,133,.35); }
+  .langrow { display:flex; align-items:center; gap:6px; margin:9px 0 8px; }
+  .pill {
+    border-radius:999px; padding:3.5px 9px; font:10px var(--sans); color:var(--dim);
+    border:1px solid var(--line); cursor:default;
+  }
+  .pill.on { color:var(--neon); border-color:rgba(0,240,255,.55); background:rgba(0,240,255,.14); font-weight:700; }
+  .telemetry { margin-inline-start:auto; font:9px var(--mono); color:var(--dim); display:flex; align-items:center; gap:5px; }
+  .hairline { height:1px; background:var(--line-soft); }
+  /* ---------- content ---------- */
+  main { flex:1; padding:10px 14px 0; overflow:hidden; }
+  .panel {
+    border-radius:18px; padding:13px; margin-bottom:10px;
+    background:linear-gradient(180deg, var(--panel-high), var(--panel));
+    border:1px solid var(--line); position:relative; overflow:hidden;
+  }
+  .panel::before {
+    content:""; position:absolute; top:0; left:0; width:52%; height:1.4px;
+    background:linear-gradient(90deg, var(--accent, var(--cyan)), transparent);
+  }
+  .panel.red { --accent: var(--crimson); }
+  .panel.green { --accent: var(--emerald); }
+  .panel.amber { --accent: var(--amber); }
+  .panel.cyan { --accent: var(--cyan); }
+  .section { font:bold 10px var(--mono); letter-spacing:.12em; color:var(--dim); margin:14px 2px 8px; text-transform:uppercase; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .mono { font-family:var(--mono); }
+  .tiny { font-size:9.5px; color:var(--dim); }
+  .title { font-size:13px; font-weight:600; }
+  .muted { color:var(--muted); font-size:11px; line-height:1.45; }
+  .btn {
+    border-radius:999px; padding:6px 12px; font:bold 10.5px var(--mono);
+    border:1px solid var(--line); color:var(--muted); white-space:nowrap;
+  }
+  .btn.neon { color:var(--neon); border-color:rgba(0,240,255,.55); background:rgba(0,240,255,.12); }
+  .btn.red { color:var(--crimson); border-color:rgba(251,113,133,.5); background:rgba(251,113,133,.10); }
+  .btn.green { color:var(--neon-green); border-color:rgba(0,255,157,.45); background:rgba(0,255,157,.10); }
+  .terminal {
+    border-radius:18px; border:1px solid var(--line); background:var(--void-deep);
+    padding:11px 12px; font:11px/1.5 var(--mono); direction:ltr; text-align:left;
+    height:236px; overflow:hidden;
+  }
+  .sys { color:var(--emerald); } .err { color:var(--crimson); } .out { color:var(--text); }
+  .hl { background:rgba(0,240,255,.28); color:#020405; font-weight:700; }
+  .prompt { display:flex; align-items:center; gap:8px; padding:9px 0 0; }
+  .prompt .dollar { color:var(--emerald); font:14px var(--mono); }
+  .field {
+    flex:1; border:1px solid var(--line); border-radius:12px; background:var(--void-deep);
+    padding:8px 10px; font:11.5px var(--mono); color:var(--dim); direction:ltr; text-align:left;
+  }
+  .fieldlabel { font:bold 9px var(--mono); letter-spacing:.1em; color:var(--dim); margin-bottom:4px; }
+  /* ---------- nav ---------- */
+  nav { display:flex; gap:4px; padding:7px 8px; background:var(--void); border-top:1px solid var(--line-soft); }
+  .tab {
+    flex:1; border-radius:12px; padding:7px 2px; text-align:center;
+    border:1px solid var(--line); background:var(--panel); color:var(--dim);
+    font:8.5px var(--mono); line-height:1.5;
+  }
+  .tab .ico { font-size:15px; display:block; line-height:1.1; }
+  .tab.on { color:var(--neon); border-color:rgba(0,240,255,.45); background:linear-gradient(180deg, rgba(0,240,255,.16), rgba(0,240,255,.02)); font-weight:700; }
+  /* ---------- rtl frame ---------- */
+  .rtl { direction:rtl; }
+  .rtl .telemetry { margin-inline-start:auto; }
+  .rtl .field { direction:ltr; text-align:left; }
+  .legend { max-width:900px; margin:34px auto 0; color:var(--dim); font:11px/1.7 var(--mono); text-align:center; }
+</style>
+</head>
+<body>
+
+<h1>یوسف سایبەر · Yousf Cyber</h1>
+<p class="sub">v1.1.0 · 375×812 · EN / کوردی / العربية · proot Debian · defensive only</p>
+
+<div class="stage">
+
+  <!-- ============================ TERM (EN) ============================ -->
+  <div class="frame-wrap">
+    <div class="phone">
+      <header>
+        <div class="brandrow">
+          <svg width="26" height="26" viewBox="0 0 108 108" aria-label="emblem">
+            <path d="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" fill="#07202B"/>
+            <path d="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" fill="none" stroke="#00F0FF" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M43,48 L55,57 L43,66" fill="none" stroke="#00FF9D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M60,66 L71,66" stroke="#00FF9D" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+          <div class="brandtext">
+            <div class="name">Yousf Cyber</div>
+            <div class="tag">defensive lab · proot debian · v1.1.0</div>
+          </div>
+          <span class="badge b-green"><i class="dot"></i>LINUX READY</span>
+        </div>
+        <div class="langrow">
+          <span class="pill on">English</span><span class="pill">کوردی</span><span class="pill">العربية</span>
+          <span class="telemetry"><i class="dot" style="width:5px;height:5px;border-radius:50%;background:var(--emerald);display:inline-block"></i>3 sessions · 04:12</span>
+        </div>
+      </header>
+      <div class="hairline"></div>
+
+      <main>
+        <div class="panel green">
+          <div class="row">
+            <span class="badge b-green"><i class="dot"></i>LINUX READY</span>
+            <span class="tiny mono">proot · debian</span>
+          </div>
+          <div class="muted mono" style="font-size:10.5px;margin-top:6px">
+            Debian ready · rootfs /data/user/0/com.cyberlab.app/files/cyberlab/linux/debian
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:2px">
+          <div style="flex:1;min-width:0">
+            <div class="title mono" style="font-size:12px">LAN port check</div>
+            <div class="tiny mono">RUNNING · 42 lines · 00:07</div>
+          </div>
+          <span class="badge b-cyan"><i class="dot"></i>RUNNING</span>
+        </div>
+
+        <div class="row" style="margin:8px 0;gap:6px">
+          <span class="btn red">STOP</span>
+          <span class="btn">COPY</span>
+          <span class="btn">EXPORT</span>
+        </div>
+
+        <div>
+          <div class="fieldlabel">FILTER OUTPUT</div>
+          <div class="field">error</div>
+        </div>
+
+        <div class="terminal" style="margin-top:8px">
+          <div class="sys">▸ LAN port check</div>
+          <div class="sys">▸ nmap -sT -Pn -T3 --host-timeout 20s -p 22,80,443 192.168.1.0/24</div>
+          <div class="out">Starting Nmap 7.94 ( https://nmap.org )</div>
+          <div class="out">Nmap scan report for router (192.168.1.1)</div>
+          <div class="out">Host is up. PORT STATE SERVICE</div>
+          <div class="out">22/tcp open ssh</div>
+          <div class="out">443/tcp open https</div>
+          <div class="err">! 445/tcp filtered microsoft-ds</div>
+          <div class="out">Nmap scan report for nas (192.168.1.12)</div>
+          <div class="out">22/tcp <span class="hl">error</span>-free · 80/tcp open http</div>
+          <div class="sys">✓ finished cleanly</div>
+        </div>
+
+        <div class="prompt">
+          <span class="dollar">$</span>
+          <div class="field">ip -4 neigh show</div>
+          <span class="btn neon">RUN</span>
+        </div>
+      </main>
+
+      <nav>
+        <div class="tab on"><span class="ico">▶</span>TERM</div>
+        <div class="tab"><span class="ico">≡</span>ACTIONS</div>
+        <div class="tab"><span class="ico">↗</span>REPORT</div>
+        <div class="tab"><span class="ico">⚠</span>GUIDE</div>
+        <div class="tab"><span class="ico">⚙</span>SETUP</div>
+      </nav>
+    </div>
+    <p>TERM · English · LTR terminal inside an LTR app</p>
+  </div>
+
+  <!-- ========================= ACTIONS (ckb, RTL) ======================= -->
+  <div class="frame-wrap">
+    <div class="phone rtl">
+      <header>
+        <div class="brandrow">
+          <svg width="26" height="26" viewBox="0 0 108 108" aria-label="emblem">
+            <path d="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" fill="#07202B"/>
+            <path d="M54,27 L79,39 L79,62 Q79,77 54,84 Q29,77 29,62 L29,39 Z" fill="none" stroke="#00F0FF" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M43,48 L55,57 L43,66" fill="none" stroke="#00FF9D" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M60,66 L71,66" stroke="#00FF9D" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+          <div class="brandtext">
+            <div class="name">یوسف سایبەر</div>
+            <div class="tag">تاقیگەی بەرگری · proot debian · v1.1.0</div>
+          </div>
+          <span class="badge b-amber"><i class="dot"></i>بێ ڕوتفس</span>
+        </div>
+        <div class="langrow">
+          <span class="pill on">کوردی</span><span class="pill">English</span><span class="pill">العربية</span>
+          <span class="telemetry"><i class="dot" style="width:5px;height:5px;border-radius:50%;background:var(--amber);display:inline-block"></i>٠ دانیشتن · 00:02</span>
+        </div>
+      </header>
+      <div class="hairline"></div>
+
+      <main>
+        <div class="section">کۆمەڵە بەرگرییەکان</div>
+
+        <div class="panel red">
+          <div class="row">
+            <div style="flex:1">
+              <div class="title mono">پشکنینی خۆیی CVE-2023-45866</div>
+              <div class="muted" style="margin-top:3px">ئایا ئەم مۆبایلە بەرکەوتەی هەڵمژینی تەختەکلیل بێ مۆڵەتی بلوتوثە؟</div>
+            </div>
+            <span class="badge b-red">ڕێبەر</span>
+          </div>
+        </div>
+
+        <div class="section">جێبەجێکردن</div>
+
+        <div class="panel cyan">
+          <div class="row">
+            <div style="flex:1">
+              <div class="title mono">تەندروستی لینکس</div>
+              <div class="muted" style="margin-top:3px">uname · uptime · دیسک · بیرگە · ناسنامە</div>
+            </div>
+            <div style="text-align:end">
+              <span class="badge b-cyan">ڕوتفس</span>
+              <div class="tiny mono" style="margin-top:4px">60 چرکە</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel green">
+          <div class="row">
+            <div style="flex:1">
+              <div class="title">پشکنینی وشەی نهێنی</div>
+              <div class="muted" style="margin-top:3px">ئینترۆپی و سیاسەت، لە مۆبایل دەمێنێت</div>
+            </div>
+            <span class="badge b-green">ناوخۆیی</span>
+          </div>
+        </div>
+
+        <div class="panel red">
+          <div class="row">
+            <div style="flex:1">
+              <div class="title mono">پاڵاوتنی لۆگ</div>
+              <div class="muted" style="margin-top:3px">هەڵە، ئاگاداری، تەقینەوە، میوانداری قسەکەر</div>
+            </div>
+            <span class="badge b-green">ناوخۆیی</span>
+          </div>
+        </div>
+
+        <div class="muted" style="color:var(--dim);font-size:11px;margin-top:10px">
+          هەموو کردارەکان خوێندنەوە-تەنها یان تەواو ناوخۆیین. پشکنینی تۆڕ تەنها لەناو سەرڤەری
+          خۆتدا دەبێت و هیچ شتێک لە ئامێرەکە دەرناچێت مەگەر خۆت هەناردەی بکەیت.
+        </div>
+      </main>
+
+      <nav>
+        <div class="tab"><span class="ico">▶</span>تێرمیناڵ</div>
+        <div class="tab on"><span class="ico">≡</span>کردارەکان</div>
+        <div class="tab"><span class="ico">↗</span>ڕاپۆرت</div>
+        <div class="tab"><span class="ico">⚠</span>ڕێبەر</div>
+        <div class="tab"><span class="ico">⚙</span>ڕێکخستن</div>
+      </nav>
+    </div>
+    <p>ACTIONS · کوردی · full RTL, terminal & fields stay LTR</p>
+  </div>
+
+</div>
+
+<div class="legend">
+  Palettes: void <code>#05070A</code> · neon <code>#00F0FF</code> / <code>#00FF9D</code> ·
+  amber <code>#FBBF24</code> · crimson <code>#FB7185</code><br>
+  Every string in these frames comes from <code>i18n/Strings.kt</code> (257 keys × 3 languages).
+</div>
+
+</body>
+</html>

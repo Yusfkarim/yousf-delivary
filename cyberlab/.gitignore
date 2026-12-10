@@ -1,0 +1,19 @@
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# proot binaries are fetched by tools/fetch-proot.sh (see README)
+app/src/main/jniLibs/
+
+# downloaded rootfs / reports
+*.tar.gz
+*.tar.xz
+
+# python helpers
+__pycache__/

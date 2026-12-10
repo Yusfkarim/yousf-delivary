@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand: «یوسف سایبەر» (Yousf Cyber). The in-app switcher localises the whole
+         interface; this label follows the device locale for the launcher. -->
+    <string name="app_name">یوسف سایبەر</string>
+    <string name="app_name_latin" translatable="false">Yousf Cyber</string>
+</resources>
