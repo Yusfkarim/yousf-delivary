@@ -46,22 +46,13 @@ fun GuideScreen(graph: AppGraph) {
     val sdk = Build.VERSION.SDK_INT
     val buildId = Build.DISPLAY ?: "?"
 
-    // The fix landed in the December 2023 security releases.
-    val patchYearMonth = runCatching { patch.substring(0, 7) }.getOrDefault("")
-    val verdictText: String
-    val verdictColor = when {
-        patchYearMonth >= "2023-12" && patchYearMonth.length == 7 -> {
-            verdictText = s[K.cveSafe]
-            Cyber.Emerald
-        }
-        patchYearMonth.length == 7 -> {
-            verdictText = s[K.cveExposed]
-            Cyber.Crimson
-        }
-        else -> {
-            verdictText = s[K.cveUnknown]
-            Cyber.Amber
-        }
+    // The fix landed in the December 2023 security releases; compare the patch
+    // level (yyyy-MM), not the marketing version name.
+    val patchMonth = patch.take(7)
+    val verdict: Pair<String, androidx.compose.ui.graphics.Color> = when {
+        patchMonth.length == 7 && patchMonth >= "2023-12" -> s[K.cveSafe] to Cyber.Emerald
+        patchMonth.length == 7 -> s[K.cveExposed] to Cyber.Crimson
+        else -> s[K.cveUnknown] to Cyber.Amber
     }
 
     LazyColumn(
@@ -98,11 +89,11 @@ fun GuideScreen(graph: AppGraph) {
         item { SectionTitle(s[K.gDevice]) }
 
         item {
-            GlassPanel(accent = verdictColor) {
+            GlassPanel(accent = verdict.second) {
                 KeyValueRow(s[K.gAndroid], "$release (API $sdk)")
                 KeyValueRow(s[K.gPatch], patch.ifBlank { "—" })
                 KeyValueRow(s[K.gBuild], buildId)
-                KeyValueRow(s[K.gAssessmentL], verdictText, verdictColor)
+                KeyValueRow(s[K.gAssessmentL], verdict.first, verdict.second)
                 Spacer(Modifier.height(8.dp))
                 HintText(s[K.gAssessment], Cyber.Dim)
             }
