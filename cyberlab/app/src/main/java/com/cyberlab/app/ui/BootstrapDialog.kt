@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cyberlab.app.core.AppGraph
+import com.cyberlab.app.core.RootfsSource
 import com.cyberlab.app.core.RuntimePhase
 import com.cyberlab.app.i18n.K
 import com.cyberlab.app.i18n.LocalStrings
@@ -36,7 +37,7 @@ fun BootstrapDialog(graph: AppGraph, onDismiss: () -> Unit) {
     val status by graph.runtime.status.collectAsState()
     val scope = rememberCoroutineScope()
 
-    var url by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf(RootfsSource.primary.url) }
     var error by remember { mutableStateOf<String?>(null) }
 
     val busy = status.phase == RuntimePhase.WORKING
@@ -59,6 +60,8 @@ fun BootstrapDialog(graph: AppGraph, onDismiss: () -> Unit) {
         text = {
             Column {
                 HintText(s[K.bsHelp])
+                Spacer(Modifier.height(8.dp))
+                HintText(s[K.bsBuiltIn], color = Cyber.Emerald)
                 Spacer(Modifier.height(12.dp))
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalLayoutDirection provides LayoutDirection.Ltr,
@@ -113,13 +116,15 @@ fun BootstrapDialog(graph: AppGraph, onDismiss: () -> Unit) {
                 text = if (busy) s[K.bsWorking] else s[K.bsInstall],
                 enabled = !busy,
                 onClick = {
-                    if (url.isBlank()) {
+                    val typed = url.trim()
+                    val single = typed.isNotEmpty() && typed != RootfsSource.primary.url
+                    if (single && !typed.startsWith("http://") && !typed.startsWith("https://")) {
                         error = s[K.bsUrlRequired]
                         return@NeonButton
                     }
                     error = null
                     scope.launch {
-                        val result = graph.runtime.bootstrap(url.trim())
+                        val result = graph.runtime.bootstrap(RootfsSource.resolve(typed))
                         if (result.isFailure) {
                             error = result.exceptionOrNull()?.message ?: s[K.bsFailed]
                         }

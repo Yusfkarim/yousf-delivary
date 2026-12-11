@@ -34,11 +34,19 @@ object Validate {
     private val FILE_NAME = Regex("^[A-Za-z0-9._-]{1,120}$")
 
     val ALLOWED_BINARIES = setOf(
+        // diagnostics
         "nmap", "ip", "ss", "ping", "dig", "host", "getent",
-        "grep", "egrep", "head", "tail", "wc", "sort", "uniq", "cut",
-        "cat", "ls", "stat", "file", "df", "du", "free", "uname", "uptime",
-        "id", "whoami", "ps", "env", "date", "arp", "netstat",
+        "arp", "netstat", "uptime", "free", "df", "du", "uname", "ps", "id", "whoami",
+        // text and file reading
+        "grep", "egrep", "head", "tail", "wc", "sort", "uniq", "cut", "tr", "sed", "awk",
+        "cat", "ls", "stat", "file", "env", "date",
+        // services inside the container only
         "journalctl", "systemctl",
+        // package management inside the container (apt update / apt install …)
+        "apt", "apt-get", "apt-cache", "dpkg", "dpkg-query", "lsb_release",
+        // shell basics people expect in a terminal
+        "echo", "printf", "pwd", "which", "type", "clear",
+        "mkdir", "touch", "ln", "cp", "mv", "rm", "chmod", "tee",
     )
 
     // ---------------------------------------------------------------- networks

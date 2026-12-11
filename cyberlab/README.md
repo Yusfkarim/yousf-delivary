@@ -35,7 +35,7 @@ terminal output, commands and logs LTR.
 | Actions | Linux health · install tooling · neighbour cache · LAN port check (own subnet only) · grep a log · hash identify · password audit · log triage (severity + burst + hosts) |
 | Reports | JSON · Markdown · TXT · HTML (print/PDF ready), localised labels, command + timestamps + exit code + provenance, RTL-aware HTML with LTR output blocks |
 | Files | pick any document via SAF → copied to `exchange/` → bind-mounted at `/exchange` inside proot |
-| Tests | `tools/verify.py` — 30 Kotlin files, 22 XML files, key parity, `s.f()` arity, safety invariants |
+| Tests | `tools/verify.py` — 31 Kotlin files, 22 XML files, key parity, `s.f()` arity, safety invariants |
 
 Screens: **TERM** (runtime + telemetry + stream + prompt) · **ACTIONS** (presets) ·
 **REPORT** (sessions, history, exported files) · **GUIDE** (CVE‑2023‑45866) · **SETUP**
