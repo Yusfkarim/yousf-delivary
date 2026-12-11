@@ -145,45 +145,73 @@ class LinuxRuntime(private val context: Context, private val paths: Storage) {
 
     // ------------------------------------------------------------- bootstrap
 
-    suspend fun bootstrap(url: String): Result<Unit> = withContext(Dispatchers.IO) {
-        try {
-            require(url.startsWith("http://") || url.startsWith("https://")) {
-                "The rootfs URL must start with http:// or https://"
-            }
-            val archive = File(paths.downloads, "rootfs" + extensionOf(url))
+    /** Tries the built-in sources in order; a single typed URL is used as-is. */
+    suspend fun bootstrap(typed: String): Result<Unit> = bootstrap(RootfsSource.resolve(typed))
 
-            update(RuntimePhase.WORKING, K.rtDl, 0, 0.02f)
-            download(url, archive) { fraction ->
-                update(RuntimePhase.WORKING, K.rtDl, (fraction * 100).toInt(), 0.02f + fraction * 0.68f)
-            }
-
-            update(RuntimePhase.WORKING, K.rtUnpack, 0, 0.72f)
-            paths.rootfs.deleteRecursively()
-            paths.rootfs.mkdirs()
-            var lastTick = 0L
-            TarExtractor.extract(archive, paths.rootfs) { written ->
-                val slot = written / (16L * 1024 * 1024)
-                if (slot != lastTick) {
-                    lastTick = slot
-                    update(RuntimePhase.WORKING, K.rtUnpack, (written / (1024 * 1024)).toInt(), 0.72f)
-                }
-            }
-            archive.delete()
-
-            update(RuntimePhase.WORKING, K.rtHelpers, 0.94f)
-            installHelpers()
-            refresh()
-            Result.success(Unit)
-        } catch (t: Throwable) {
-            _status.value = RuntimeStatus(
-                phase = RuntimePhase.FAILED,
-                messageKey = K.bsFailed,
-                messageArg = t.message,
-                progress = 0f,
-                installed = paths.rootfsInstalled(),
-            )
-            Result.failure(t)
+    suspend fun bootstrap(sources: List<String>): Result<Unit> = withContext(Dispatchers.IO) {
+        val queue = sources.map { it.trim() }.filter { it.isNotEmpty() }
+        if (queue.isEmpty()) {
+            return@withContext fail(IllegalArgumentException("no rootfs source"))
         }
+        var last: Throwable? = null
+        for ((index, url) in queue.withIndex()) {
+            if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                last = IllegalArgumentException("The rootfs URL must start with http:// or https://")
+                continue
+            }
+            try {
+                installFrom(url, index, queue.size)
+                return@withContext Result.success(Unit)
+            } catch (t: Throwable) {
+                last = t
+                runCatching { File(paths.downloads, "rootfs" + extensionOf(url)).delete() }
+            }
+        }
+        fail(last ?: IllegalStateException("rootfs bootstrap failed"))
+    }
+
+    /** Download → unpack → helpers. Throws; the caller decides about fallbacks. */
+    private fun installFrom(url: String, index: Int, total: Int) {
+        val archive = File(paths.downloads, "rootfs" + extensionOf(url))
+
+        if (total > 1) {
+            update(RuntimePhase.WORKING, K.bsTrying, "${index + 1}/$total", 0.01f)
+        }
+        update(RuntimePhase.WORKING, K.rtDl, 0, 0.02f)
+        download(url, archive) { fraction ->
+            update(RuntimePhase.WORKING, K.rtDl, (fraction * 100).toInt(), 0.02f + fraction * 0.68f)
+        }
+
+        update(RuntimePhase.WORKING, K.rtUnpack, 0, 0.72f)
+        paths.rootfs.deleteRecursively()
+        paths.rootfs.mkdirs()
+        var lastTick = 0L
+        TarExtractor.extract(archive, paths.rootfs) { written ->
+            val slot = written / (16L * 1024 * 1024)
+            if (slot != lastTick) {
+                lastTick = slot
+                update(RuntimePhase.WORKING, K.rtUnpack, (written / (1024 * 1024)).toInt(), 0.72f)
+            }
+        }
+        archive.delete()
+
+        update(RuntimePhase.WORKING, K.rtHelpers, 0.94f)
+        installHelpers()
+        refresh()
+        if (!paths.rootfsInstalled()) {
+            throw IllegalStateException("the archive did not contain bin/sh")
+        }
+    }
+
+    private fun fail(cause: Throwable): Result<Unit> {
+        _status.value = RuntimeStatus(
+            phase = RuntimePhase.FAILED,
+            messageKey = K.bsFailed,
+            messageArg = cause.message ?: cause.javaClass.simpleName,
+            progress = 0f,
+            installed = paths.rootfsInstalled(),
+        )
+        return Result.failure(cause)
     }
 
     fun reset() {

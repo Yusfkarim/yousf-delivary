@@ -42,7 +42,7 @@ TABLE: list[tuple[str, str, str, str]] = [
 
     # --------------------------------------------------------------- runtime
     ("rtReadyMsg", "Debian ready · rootfs %s", "دێبیان ئامادەیە · ڕوتفس %s", "ديبيان جاهز · النظام %s"),
-    ("rtMissingRootfs", "Linux rootfs not installed yet", "ڕوتفسی لینکس هێشتا دامەزرێنراوە", "لم يُثبَّت نظام لينكس بعد"),
+    ("rtMissingRootfs", "Linux rootfs not installed yet", "ڕوتفسی لینکس هێشتا دامەزرێنراو نییە", "لم يُثبَّت نظام لينكس بعد"),
     ("rtProotMissing", "libproot.so missing — rebuild with tools/fetch-proot.sh", "libproot.so نەدۆزرایەوە — بە tools/fetch-proot.sh دووبارە بنیات بنێ", "libproot.so مفقود — أعد البناء بـ tools/fetch-proot.sh"),
     ("rtDl", "Downloading Debian rootfs… %d%%", "داگرتنی ڕوتفسی دێبیان… %d%%", "تنزيل نظام ديبيان… %d%%"),
     ("rtUnpack", "Unpacking rootfs… %d MB", "کردنەوەی ڕوتفس… %d MB", "فكّ النظام… %d MB"),
@@ -67,6 +67,16 @@ TABLE: list[tuple[str, str, str, str]] = [
     ("bsResetDone", "rootfs removed", "ڕوتفس سڕایەوە", "تم حذف النظام"),
     ("bsUrlRequired", "Paste a rootfs URL first", "سەرەتا بەستەری ڕوتفس بلکێنە", "ألصق رابط النظام أولاً"),
     ("bsFailed", "bootstrap failed", "دامەزراندن شکست هێنا", "فشل التثبيت"),
+    ("bsBuiltIn", "Built-in source: Debian 12 (bookworm) built for proot — nothing to paste, just install.",
+     "سەرچاوەی ناوخۆیی: دێبیانی ١٢ (bookworm) بۆ proot دروستکراوە — پێویست بە لکاندنی هیچ نییە، تەنها دامەزراندن.",
+     "مصدر مدمج: ديبيان 12 (bookworm) مبنيّ لـ proot — لا حاجة للصق شيء، فقط ثبّت."),
+    ("bsTrying", "source %s of the built-in list — the next one is tried automatically",
+     "سەرچاوەی %s لە لیستی ناوخۆیی — بە خۆکاری بۆ دواترین دەچێت",
+     "المصدر %s من القائمة المدمجة — يجرّب التالي تلقائياً"),
+    ("termNeedInstall", "Linux is not installed yet — install it and your command runs automatically when it is ready",
+     "لینکس هێشتا دامەزرێنراو نییە — دایمەزرێنە، فەرمانەکەت خۆکارانە جێبەجێ دەبێت کاتێک ئامادە بوو",
+     "لينكس غير مثبّت — ثبّته وسيُنفَّذ أمرك تلقائياً عند الجهوزية"),
+    ("termInstallNow", "INSTALL LINUX NOW", "ئێستا لینکس دابمەزرێنە", "ثبّت لينكس الآن"),
 
     # --------------------------------------------------------------- terminal
     ("termNoSession", "no session yet", "هێشتا دانیشتن نییە", "لا جلسة بعد"),

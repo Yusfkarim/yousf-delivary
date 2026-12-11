@@ -72,6 +72,7 @@ fun TerminalScreen(graph: AppGraph, onOpenGuide: () -> Unit) {
     var custom by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
     var showBootstrap by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<String?>(null) }
     var exportOpen by remember { mutableStateOf(false) }
 
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -102,6 +103,38 @@ fun TerminalScreen(graph: AppGraph, onOpenGuide: () -> Unit) {
     val ready = runtime.phase == RuntimePhase.READY
     val running = session?.meta?.value?.state == SessionState.RUNNING
     val meta = session?.meta?.value
+
+    // A command typed before Linux exists is never dropped: it is queued, the
+    // bootstrap dialog opens, and it starts by itself the moment the rootfs is
+    // unpacked. RUN is therefore always tappable — it always answers.
+    val start: (String) -> Unit = { line ->
+        val text = line.trim()
+        when {
+            text.isEmpty() -> Unit
+            !ready -> {
+                pending = text
+                notice = s[K.termNeedInstall]
+                showBootstrap = true
+            }
+            else -> {
+                val problem = ActionRunner.runCustom(text, graph.runtime, graph.sessions, s)
+                notice = problem?.msg(s) ?: s[K.termNoticeStarted]
+                if (problem == null) {
+                    custom = ""
+                    pending = null
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        val queued = pending ?: return@LaunchedEffect
+        pending = null
+        val problem = ActionRunner.runCustom(queued, graph.runtime, graph.sessions, s)
+        notice = problem?.msg(s) ?: s[K.termNoticeStarted]
+        if (problem == null) custom = ""
+    }
 
     Column(
         modifier = Modifier
@@ -251,7 +284,11 @@ fun TerminalScreen(graph: AppGraph, onOpenGuide: () -> Unit) {
                 .border(1.dp, Cyber.Line, Cyber.Card),
         ) {
             if (visible.isEmpty()) {
-                EmptyTerminal(running = running)
+                EmptyTerminal(
+                    running = running,
+                    ready = ready,
+                    onInstall = { showBootstrap = true },
+                )
             } else {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalLayoutDirection provides LayoutDirection.Ltr,
@@ -310,12 +347,8 @@ fun TerminalScreen(graph: AppGraph, onOpenGuide: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             NeonButton(
                 text = s[K.termRun],
-                onClick = {
-                    val problem = ActionRunner.runCustom(custom.trim(), graph.runtime, graph.sessions, s)
-                    notice = problem?.msg(s) ?: s[K.termNoticeStarted]
-                    if (problem == null) custom = ""
-                },
-                enabled = ready && custom.isNotBlank() && !running,
+                onClick = { start(custom) },
+                enabled = custom.isNotBlank() && !running,
                 compact = true,
             )
         }
@@ -366,7 +399,7 @@ private fun highlight(text: String, query: String, background: Color): Annotated
 }
 
 @Composable
-private fun EmptyTerminal(running: Boolean) {
+private fun EmptyTerminal(running: Boolean, ready: Boolean, onInstall: () -> Unit) {
     val s = LocalStrings.current
     Column(
         modifier = Modifier
@@ -391,6 +424,10 @@ private fun EmptyTerminal(running: Boolean) {
             lineHeight = 15.sp,
             fontFamily = CyberType.body,
         )
+        if (!ready) {
+            Spacer(Modifier.height(14.dp))
+            NeonButton(text = s[K.termInstallNow], onClick = onInstall, compact = true)
+        }
     }
 }
 
